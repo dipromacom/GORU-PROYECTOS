@@ -11,6 +11,8 @@ const solicitudCambioController = require('../controllers/solicitud-cambio');
 const ProgramaController = require('../controllers/programa');
 const interesadoController = require('../controllers/interesado');
 const ScrumController = require('../controllers/scrum');
+const aprobacionController = require('../controllers/aprobacion');
+const SecurityUtils = require('../utils/security-utils');
 
 const router = express.Router();
 
@@ -161,5 +163,12 @@ router.get('/proyecto/:id/programa/disponibles', ProgramaController.getProyectos
 router.get('/proyecto/:id/programa/resumen-agregado', ProgramaController.getResumenAgregadoPrograma);
 router.post('/proyecto/:id/programa/asignar', ProgramaController.asignarProyecto);
 router.delete('/proyecto/:proyectoId/programa', ProgramaController.desasignarProyecto);
+
+// Flujo de Aprobaciones
+router.get('/proyecto/:proyectoId/aprobaciones/candidatos', SecurityUtils.validateToken(aprobacionController.getCandidatos));
+router.get('/proyecto/:proyectoId/aprobaciones/bloqueo/:moduloTipo', SecurityUtils.validateToken(aprobacionController.getEstadoBloqueo));
+router.get('/proyecto/:proyectoId/aprobaciones', SecurityUtils.validateToken(aprobacionController.getSolicitudesProyecto));
+router.post('/proyecto/:proyectoId/aprobaciones', SecurityUtils.validateToken(aprobacionController.createSolicitud));
+router.post('/proyecto/aprobaciones/:solicitudId/votar', SecurityUtils.validateToken(aprobacionController.emitirVoto));
 
 module.exports = router;

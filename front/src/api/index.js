@@ -173,6 +173,7 @@ export const createTask = ({
   projectId,
   description = "",
   interesados_id = [],
+  usuarios_id = [],
   dependencies = [],
   parent = null,
   group = null,
@@ -195,6 +196,7 @@ export const createTask = ({
       status: "pending",
       dependencies,
       interesados_id,
+      usuarios_id,
       parent,
       group,
       level,
@@ -213,6 +215,7 @@ export const editTask = ({
   projectId,
   description = "",
   interesados_id = [],
+  usuarios_id = [],
   dependencies = [],
   status = "in-progress",
   parent = null,
@@ -236,6 +239,7 @@ export const editTask = ({
       status,
       dependencies,
       interesados_id,
+      usuarios_id,
       parent,
       group,
       level,
@@ -520,3 +524,15 @@ export const postSaveTimesheet = (payload) =>
   apiWithToken.post('/timesheet/save', payload);
 export const postSubmitTimesheet = (payload) =>
   apiWithToken.post('/timesheet/submit', payload);
+
+// --- FLUJO DE APROBACIONES ---
+export const getAprobadoresCandidatos = (proyectoId) =>
+  apiWithToken.get(`/proyecto/${proyectoId}/aprobaciones/candidatos`);
+export const getSolicitudesAprobacionProyecto = (proyectoId) =>
+  apiWithToken.get(`/proyecto/${proyectoId}/aprobaciones`);
+export const getEstadoBloqueoAprobacion = (proyectoId, moduloTipo, referenciaId) =>
+  apiWithToken.get(`/proyecto/${proyectoId}/aprobaciones/bloqueo/${moduloTipo}`, { params: { referenciaId } });
+export const postSolicitarAprobacion = (proyectoId, payload) =>
+  apiWithToken.post(`/proyecto/${proyectoId}/aprobaciones`, payload);
+export const postVotarAprobacion = (solicitudId, payload) =>
+  apiWithToken.post(`/proyecto/aprobaciones/${solicitudId}/votar`, payload);

@@ -23,6 +23,7 @@ import controlCambio from "./controlCambio";
 import programa from "./programa";
 import scrum from "./scrum";
 import timesheet from "./timesheet";
+import aprobaciones from "./aprobaciones";
 
 
 
@@ -52,6 +53,7 @@ const sagas = [
   ...programa,
   ...scrum,
   ...timesheet,
+  ...aprobaciones,
 ];
 
 export default function* rootSaga() {

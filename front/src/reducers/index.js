@@ -25,6 +25,7 @@ import controlCambio from "./controlCambio";
 import programa from "./programa";
 import scrum from "./scrum";
 import timesheet from "./timesheet";
+import aprobaciones from "./aprobaciones";
 
 const createRootReducer = (history) => combineReducers({
   router: connectRouter(history),
@@ -51,8 +52,8 @@ const createRootReducer = (history) => combineReducers({
   controlCambio,
   programa,
   scrum,
-  timesheet
-
+  timesheet,
+  aprobaciones,
 });
 
 export default createRootReducer;

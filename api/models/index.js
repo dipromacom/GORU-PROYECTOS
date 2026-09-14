@@ -60,6 +60,8 @@ const models = {
   ScrumConfig: require('./scrum-config')(db, Sequelize),
   ScrumDocument: require('./scrum-document')(db, Sequelize),
   TimesheetEntry: require('./timesheetEntry')(db, Sequelize),
+  SolicitudAprobacion: require('./solicitud-aprobacion')(db, Sequelize),
+  AprobacionFirmante: require('./aprobacion-firmante')(db, Sequelize),
 };
 
 Object.keys(models).forEach((modelKey) => {

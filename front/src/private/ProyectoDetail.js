@@ -4,7 +4,7 @@
 import React, { useEffect, useState, useRef, useMemo, useCallback } from "react";
 import { connect } from "react-redux";
 import LoaderButton from "../components/loaderButton/LoaderButton";
-import { Form, Col, Row, InputGroup, Button, DropdownButton, Dropdown, Badge, Modal } from "react-bootstrap";
+import { Form, Col, Row, InputGroup, Button, DropdownButton, Dropdown, Badge, Modal, Alert } from "react-bootstrap";
 import "./ProyectoNew.css"
 import { actions as projectActions, selectors } from "../reducers/project";
 import { actions as routesActions } from "../reducers/routes";
@@ -77,6 +77,9 @@ import InformeAvancePdf from "../components/informeAvance/InformeAvancePdf";
 import { actions as changeActions, selectors as changeSelectors } from "../reducers/controlCambio";
 import ChangeControlModal from "../components/controlCambio/ChangeControlModal";
 import ChangeControlPdf from "../components/controlCambio/ChangeControlPdf";
+import AprobacionesList from "../components/aprobaciones/AprobacionesList";
+import SolicitarAprobacionModal from "../components/aprobaciones/SolicitarAprobacionModal";
+import { actions as aprobacionActions, selectors as aprobacionSelectors } from "../reducers/aprobaciones";
 import ProgramaProyectos from "../components/programaProyectos/ProgramaProyectos";
 import ResumenProgramaAgregado from "../components/proyectoDetails/ResumenProgramaAgregado";
 
@@ -92,7 +95,7 @@ import { proyectoPuede, P as PermProy } from "../libs/proyectoPermiso";
 import GoruQueHacemosHoyPanel from "../components/goruAssistant/GoruQueHacemosHoyPanel";
 
 
-function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, batchFrom, batchLoading, todo, showNotification, tipoProyectoList, analysisData, respuestaAnalisisAmbiental, setInteresado, interesado, debeVerEncuesta, listaEncuestas, estadisticas, encuestaActual, logs, logsLoading, informeAvance, listaInformes, informeLoading, listaSolicitudes, programasLista, membershipNavMode, userProjectPermisos, isLoadingUserRol, resumenAgregadoPrograma, usuariosAsignados }) {
+function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, batchFrom, batchLoading, todo, showNotification, tipoProyectoList, analysisData, respuestaAnalisisAmbiental, setInteresado, interesado, debeVerEncuesta, listaEncuestas, estadisticas, encuestaActual, logs, logsLoading, informeAvance, listaInformes, informeLoading, listaSolicitudes, programasLista, membershipNavMode, userProjectPermisos, isLoadingUserRol, resumenAgregadoPrograma, usuariosAsignados, bloqueosPorModulo }) {
     const routeParams = useParams();
     const [activeKey, setActiveKey] = useState('general');
     // const [interesado, setInteresado] = useState([]);
@@ -110,6 +113,8 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
     const [projectId, setProjectId] = useState(null)
 
     const [editMode, setEditMode] = useState(false);
+    const [showSolicitarAprobacionModal, setShowSolicitarAprobacionModal] = useState(false);
+    const [aprobacionModuloActual, setAprobacionModuloActual] = useState('CONSTITUCION');
 
     const puede = useCallback(
         (clave) => proyectoPuede(userProjectPermisos, clave),
@@ -434,6 +439,8 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
     useEffect(() => {
         if (numericId) {
             dispatch(surveyActions.getAllSurveys(numericId));
+            dispatch(aprobacionActions.getBloqueo(numericId, 'CONSTITUCION'));
+            dispatch(aprobacionActions.getSolicitudes(numericId));
         }
     }, [numericId, dispatch]);
 
@@ -1132,6 +1139,26 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                                     <div className="vertical-separator mx-3" style={{ borderLeft: '1px solid #ccc', height: '20px' }}></div>
                                                 </>
                                             )}
+
+                                            {/* Botón Enviar a Aprobación para Acta de Constitución */}
+                                            {activeKey === 'constitution' && !cerrado && puede(PermProy.CONSTITUCION_GEST) && (
+                                                <>
+                                                    <div
+                                                        className="d-flex align-items-center text-primary"
+                                                        style={{ cursor: 'pointer', fontWeight: '500' }}
+                                                        onClick={() => {
+                                                            setAprobacionModuloActual('CONSTITUCION');
+                                                            setShowSolicitarAprobacionModal(true);
+                                                        }}
+                                                        title="Enviar Acta de Constitución a flujo de firmas"
+                                                    >
+                                                        <i className="bi bi-send-check mr-2" />
+                                                        <span>Enviar a Aprobación</span>
+                                                    </div>
+                                                    <div className="vertical-separator mx-3" style={{ borderLeft: '1px solid #ccc', height: '20px' }}></div>
+                                                </>
+                                            )}
+
                                             <div className="download-document">
                                                 {(activeKey === 'general' || activeKey === 'constitution' || activeKey === 'riesgos' || activeKey === 'alcance' || activeKey === 'hitos' || activeKey === 'costos' || activeKey === 'calidad') && (
                                                     <DownloadPdfButton reportPrefix="Proyecto" pdfReport={<ProyectoPdf proyecto={projectDetail} disabled />}>
@@ -1393,6 +1420,11 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                                             </Nav.Link>
                                                         </Nav.Item>
                                                     )}
+                                                    <Nav.Item>
+                                                        <Nav.Link eventKey="aprobaciones" className="px-4 py-2">
+                                                            <i className="bi bi-patch-check-fill me-2"></i>Aprobaciones
+                                                        </Nav.Link>
+                                                    </Nav.Item>
 
                                                 </Nav>
 
@@ -1790,6 +1822,15 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                                         </div>
                                                     </Tab.Pane>
 
+                                                    <Tab.Pane eventKey="aprobaciones">
+                                                        <AprobacionesList
+                                                            proyectoId={numericId}
+                                                            projectDetail={projectDetail}
+                                                            usuario={usuario}
+                                                            isAdmin={usuario?.rol === 'admin' || usuario?.es_super_admin}
+                                                        />
+                                                    </Tab.Pane>
+
                                                     <ChangeControlModal
                                                         show={showChangeModal}
                                                         onHide={() => setShowChangeModal(false)}
@@ -1891,8 +1932,39 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
 
                                 </Tab.Pane>
                                 <Tab.Pane eventKey="constitution">
+                                    {/* Banner de Bloqueo / Estado de Aprobación */}
+                                    {bloqueosPorModulo?.['CONSTITUCION']?.bloqueado && (
+                                        <Alert variant={bloqueosPorModulo['CONSTITUCION'].estado === 'APROBADO_TOTAL' ? 'success' : 'warning'} className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4 shadow-sm">
+                                            <div className="d-flex align-items-center">
+                                                <i className={`bi ${bloqueosPorModulo['CONSTITUCION'].estado === 'APROBADO_TOTAL' ? 'bi-patch-check-fill text-success' : 'bi-lock-fill text-warning'} fs-3 me-3`}></i>
+                                                <div>
+                                                    <h6 className="mb-0 fw-bold">
+                                                        {bloqueosPorModulo['CONSTITUCION'].estado === 'APROBADO_TOTAL'
+                                                            ? 'Acta de Constitución Aprobada'
+                                                            : 'Acta de Constitución en Flujo de Aprobación (Modo Lectura / Congelado)'}
+                                                    </h6>
+                                                    <small className="text-muted">
+                                                        {bloqueosPorModulo['CONSTITUCION'].estado === 'APROBADO_TOTAL'
+                                                            ? 'El documento fue aprobado por todos los firmantes y se encuentra protegido contra modificaciones.'
+                                                            : 'La edición se encuentra deshabilitada mientras los aprobadores asignados emiten su Visto Bueno o Rechazo.'}
+                                                    </small>
+                                                </div>
+                                            </div>
+                                            <Button
+                                                variant="outline-primary"
+                                                size="sm"
+                                                onClick={() => {
+                                                    setActiveKey('general');
+                                                    setActiveTabSummary('aprobaciones');
+                                                }}
+                                            >
+                                                <i className="bi bi-eye me-1"></i>Ver en Pestaña Aprobaciones
+                                            </Button>
+                                        </Alert>
+                                    )}
+
                                     <Form.Group>
-                                        <Form.Check inline label="Pendiente Asignacion" checked={pendienteAsignacion} value={pendienteAsignacion} onChange={e => setPendienteAsignacion(e.target.checked)} disabled={!editMode} />
+                                        <Form.Check inline label="Pendiente Asignacion" checked={pendienteAsignacion} value={pendienteAsignacion} onChange={e => setPendienteAsignacion(e.target.checked)} disabled={!editMode || bloqueosPorModulo?.['CONSTITUCION']?.bloqueado} />
                                     </Form.Group>
                                     <Row>
                                         <Col>
@@ -2327,7 +2399,7 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                     {/* Boton Guardar*/}
                                     <div className="mt-5 pb-5">
                                         {
-                                            editMode && (
+                                            editMode && !bloqueosPorModulo?.['CONSTITUCION']?.bloqueado && (
                                                 <LoaderButton
                                                     type="submit"
                                                     className="btn-success btn-save"
@@ -2682,6 +2754,19 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                             </Tab.Content>
                         </div>
                     </Tab.Container>
+
+                    {/* Modal Solicitar Aprobación */}
+                    <SolicitarAprobacionModal
+                        show={showSolicitarAprobacionModal}
+                        onHide={() => setShowSolicitarAprobacionModal(false)}
+                        proyectoId={numericId}
+                        moduloTipo={aprobacionModuloActual}
+                        tituloDefault={
+                            aprobacionModuloActual === 'CONSTITUCION'
+                                ? `Aprobación de Acta de Constitución - ${projectDetail?.nombre || ''}`
+                                : `Aprobación de ${aprobacionModuloActual} - ${projectDetail?.nombre || ''}`
+                        }
+                    />
                 </>
             )}
         </div>
@@ -2728,6 +2813,7 @@ const mapStateToProps = state => ({
     userProjectPermisos: rolProyectoSelectors.getUserProjectPermisos(state),
     isLoadingUserRol: rolProyectoSelectors.getIsLoadingUserRol(state),
     usuariosAsignados: rolProyectoSelectors.getUsuariosAsignados(state),
+    bloqueosPorModulo: aprobacionSelectors.getBloqueosPorModulo(state),
 });
 
 export default connect(mapStateToProps)(ProyectoDetail);
