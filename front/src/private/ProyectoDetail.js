@@ -2587,6 +2587,28 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                         <p>El tipo de proyecto no es apto para usar el Alcance</p>
                                     ) : (
                                         <>
+                                            {esPrograma && puede(PermProy.PROGRAMA_PROYECTOS_VER) && (
+                                                <Alert
+                                                    variant="info"
+                                                    className="d-flex flex-wrap justify-content-between align-items-center gap-2"
+                                                >
+                                                    <span>
+                                                        <i className="bi bi-diagram-3 me-2" />
+                                                        El alcance del programa se compone de sus proyectos. Puede tomar
+                                                        proyectos de su lista o agregar nuevos elementos desde la pestaña{' '}
+                                                        <strong>Proyectos</strong>.
+                                                    </span>
+                                                    <Button
+                                                        variant="primary"
+                                                        size="sm"
+                                                        type="button"
+                                                        onClick={() => setActiveKey('proyectos-programa')}
+                                                    >
+                                                        <i className="bi bi-box-arrow-in-right me-1" />
+                                                        Gestionar proyectos del programa
+                                                    </Button>
+                                                </Alert>
+                                            )}
                                             {!editMode && !cerrado && (
                                                 <p>Debe hacer click en "Editar" situado en la parte superior derecha para crear o revisar interesados </p>
                                             )}

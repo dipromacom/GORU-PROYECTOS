@@ -3,7 +3,7 @@ const { Op, literal } = require('sequelize');
 const { Proyecto, Usuario } = require('../models/index');
 const {
     Persona, DirectorProyecto, Patrocinador, Departamento,
-    TipoProyecto, Empresa,
+    TipoProyecto, Empresa, SolicitudCambio,
 } = require('../models/index');
 const { saveLog } = require('./log-service');
 
@@ -250,6 +250,33 @@ const getResumenAgregadoPrograma = async (programaId) => {
         }
     };
 
+    // Controles de cambio por proyecto (Punto 13)
+    const proyectoIds = proyectosHijos.map((p) => p.id);
+    const cambiosPorProyecto = {};
+    if (proyectoIds.length > 0) {
+        const cambios = await SolicitudCambio.findAll({
+            where: { proyecto_id: { [Op.in]: proyectoIds } },
+            attributes: ['id', 'proyecto_id', 'estado'],
+            raw: true,
+        });
+        for (const c of cambios) {
+            if (!cambiosPorProyecto[c.proyecto_id]) {
+                cambiosPorProyecto[c.proyecto_id] = {
+                    total: 0, creados: 0, enRevision: 0, aprobados: 0, noAprobados: 0,
+                };
+            }
+            const acc = cambiosPorProyecto[c.proyecto_id];
+            acc.total++;
+            if (c.estado === 'Aprobado') acc.aprobados++;
+            else if (c.estado === 'En Revisión') acc.enRevision++;
+            else if (c.estado === 'No Aprobado') acc.noAprobados++;
+            else acc.creados++;
+        }
+    }
+    const emptyControlCambios = () => ({
+        total: 0, creados: 0, enRevision: 0, aprobados: 0, noAprobados: 0,
+    });
+
     // Agregar datos de cada proyecto
     const resumen = {
         programa: {
@@ -279,6 +306,7 @@ const getResumenAgregadoPrograma = async (programaId) => {
             gantt: { tareasTotal: 0, completadas: 0, enProgreso: 0, retrasadas: 0, avancePromedio: 0 },
             beneficios: { total: 0, alcanzados: 0, enProgreso: 0, noAlcanzados: 0 },
             leccionesAprendidas: { total: 0 },
+            controlCambios: { total: 0, creados: 0, enRevision: 0, aprobados: 0, noAprobados: 0 },
         },
     };
 
@@ -364,6 +392,14 @@ const getResumenAgregadoPrograma = async (programaId) => {
 
         resumen.totales.leccionesAprendidas.total += lecciones.length;
 
+        // Control de cambios del proyecto (Punto 13)
+        const controlCambios = cambiosPorProyecto[p.id] || emptyControlCambios();
+        resumen.totales.controlCambios.total += controlCambios.total;
+        resumen.totales.controlCambios.creados += controlCambios.creados;
+        resumen.totales.controlCambios.enRevision += controlCambios.enRevision;
+        resumen.totales.controlCambios.aprobados += controlCambios.aprobados;
+        resumen.totales.controlCambios.noAprobados += controlCambios.noAprobados;
+
         // Agregar detalle por proyecto
         resumen.proyectos.push({
             id: p.id,
@@ -389,6 +425,7 @@ const getResumenAgregadoPrograma = async (programaId) => {
             riesgos: { total: totalRiesgos, altos, medios, bajos, cerrados },
             beneficios: { total: totalBeneficios, alcanzados, enProgreso: enProgresoBen, noAlcanzados },
             leccionesAprendidas: { total: lecciones.length },
+            controlCambios,
         });
     }
 

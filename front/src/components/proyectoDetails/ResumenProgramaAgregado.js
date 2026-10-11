@@ -111,6 +111,20 @@ function ResumenProgramaAgregado({ resumen }) {
             }));
     }, [proyectos]);
 
+    const controlCambiosRows = useMemo(() => {
+        if (!proyectos.length) return [];
+        return proyectos
+            .filter(p => (p.controlCambios?.total || 0) > 0)
+            .map(p => ({
+                proyecto: p.nombre,
+                total: p.controlCambios?.total || 0,
+                creados: p.controlCambios?.creados || 0,
+                enRevision: p.controlCambios?.enRevision || 0,
+                aprobados: p.controlCambios?.aprobados || 0,
+                noAprobados: p.controlCambios?.noAprobados || 0,
+            }));
+    }, [proyectos]);
+
     // Safe accessors for totals
     const alcance = t.alcance || {};
     const hitos = t.hitos || {};
@@ -118,6 +132,7 @@ function ResumenProgramaAgregado({ resumen }) {
     const calidad = t.calidad || {};
     const riesgos = t.riesgos || {};
     const leccionesAprendidas = t.leccionesAprendidas || {};
+    const controlCambios = t.controlCambios || {};
 
     // Compute risk index for chart (weighted: altos=1, medios=0.5)
     const riesgoIndex = useMemo(() => {
@@ -172,6 +187,7 @@ function ResumenProgramaAgregado({ resumen }) {
                                                 <th className="text-end">Desviación</th>
                                                 <th className="text-center">Calidad %</th>
                                                 <th className="text-center">Riesgos</th>
+                                                <th className="text-center">Ctrl. Cambios</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -188,6 +204,7 @@ function ResumenProgramaAgregado({ resumen }) {
                                                     <td className="text-end"><span className={(p.costos?.desviacion || 0) > 0 ? "text-danger fw-bold" : "text-success fw-bold"}>{formatCurrency(p.costos?.desviacion)}</span></td>
                                                     <td className="text-center"><span className={`fw-bold text-${getPercentageColor(p.calidad?.porcentaje || 0)}`}>{p.calidad?.porcentaje || 0}%</span></td>
                                                     <td className="text-center"><span className="badge bg-danger">{p.riesgos?.altos || 0}</span> <span className="badge bg-warning text-dark ms-1">{p.riesgos?.medios || 0}</span> <span className="badge bg-success ms-1">{p.riesgos?.bajos || 0}</span></td>
+                                                    <td className="text-center"><Badge variant="secondary">{p.controlCambios?.total || 0}</Badge></td>
                                                 </tr>
                                             ))}
                                             <tr className="table-secondary fw-bold">
@@ -200,6 +217,7 @@ function ResumenProgramaAgregado({ resumen }) {
                                                 <td className="text-end text-danger">{formatCurrency(costos.desviacionTotal)}</td>
                                                 <td className="text-center">{calidad.porcentaje || 0}%</td>
                                                 <td className="text-center"><span className="badge bg-danger">{riesgos.altos || 0}</span> <span className="badge bg-warning text-dark ms-1">{riesgos.medios || 0}</span> <span className="badge bg-success ms-1">{riesgos.bajos || 0}</span></td>
+                                                <td className="text-center"><Badge variant="secondary">{controlCambios.total || 0}</Badge></td>
                                             </tr>
                                         </tbody>
                                     </Table>
@@ -343,6 +361,56 @@ function ResumenProgramaAgregado({ resumen }) {
                                     </div>
                                 ) : (
                                     <p className="text-muted text-center py-3">No hay lecciones aprendidas registradas en los proyectos del programa</p>
+                                )}
+                            </Card.Body>
+                        </Accordion.Collapse>
+                    </Card>
+
+                    {/* Control de Cambios */}
+                    <Card className="rpa-accordion-card">
+                        <Accordion.Toggle as={Card.Header} eventKey="8" className="rpa-accordion-header">
+                            <i className="bi bi-arrow-left-right me-2" />
+                            Control de Cambios ({controlCambios.total || 0} total, {controlCambios.aprobados || 0} aprobados)
+                        </Accordion.Toggle>
+                        <Accordion.Collapse eventKey="8">
+                            <Card.Body className="p-0">
+                                {controlCambiosRows.length > 0 ? (
+                                    <div className="table-responsive">
+                                        <Table className="table table-sm table-hover">
+                                            <thead>
+                                                <tr>
+                                                    <th>Proyecto</th>
+                                                    <th className="text-center">Total</th>
+                                                    <th className="text-center">Creados</th>
+                                                    <th className="text-center text-warning">En Revisión</th>
+                                                    <th className="text-center text-success">Aprobados</th>
+                                                    <th className="text-center text-danger">No Aprobados</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {controlCambiosRows.map((r, i) => (
+                                                    <tr key={i}>
+                                                        <td>{r.proyecto}</td>
+                                                        <td className="text-center">{r.total}</td>
+                                                        <td className="text-center">{r.creados}</td>
+                                                        <td className="text-center text-warning">{r.enRevision}</td>
+                                                        <td className="text-center text-success">{r.aprobados}</td>
+                                                        <td className="text-center text-danger">{r.noAprobados}</td>
+                                                    </tr>
+                                                ))}
+                                                <tr className="table-secondary fw-bold">
+                                                    <td>TOTAL</td>
+                                                    <td className="text-center">{controlCambios.total || 0}</td>
+                                                    <td className="text-center">{controlCambios.creados || 0}</td>
+                                                    <td className="text-center text-warning">{controlCambios.enRevision || 0}</td>
+                                                    <td className="text-center text-success">{controlCambios.aprobados || 0}</td>
+                                                    <td className="text-center text-danger">{controlCambios.noAprobados || 0}</td>
+                                                </tr>
+                                            </tbody>
+                                        </Table>
+                                    </div>
+                                ) : (
+                                    <p className="text-muted text-center py-3">No hay controles de cambio registrados en los proyectos del programa</p>
                                 )}
                             </Card.Body>
                         </Accordion.Collapse>
