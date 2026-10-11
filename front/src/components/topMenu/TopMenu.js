@@ -202,13 +202,14 @@ function TopMenu({ dispatch, persona, user }) {
                 <div className="sub-item-container">
                   <button
                     type="button"
-                    className="btn btn-profile-menu blue-br btn-lg"
+                    className="btn btn-profile-menu blue-br"
+                    style={{ fontSize: '12px', padding: '4px 8px', whiteSpace: 'nowrap' }}
                     onClick={() => {
                       setProfileMenuClicked(false);
                       handleMenuItemClick("timesheet");
                     }}
                   >
-                    <i className="bi bi-clock-history me-2" />
+                    <i className="bi bi-clock-history me-1" />
                     Hoja de Tiempos
                   </button>
                 </div>

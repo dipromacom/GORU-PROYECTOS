@@ -29,7 +29,7 @@ const createInteresados = async (data, usuarioId) => {
 
         for (const interesadoData of interesadosArray) {
             const {
-                id_interesado = null, 
+                id_interesado = null,
                 nombre_interesado,
                 telefono = null,
                 email = null,
@@ -54,6 +54,21 @@ const createInteresados = async (data, usuarioId) => {
 
             if (!nombre_interesado) {
                 throw new Error('El nombre del interesado es obligatorio.');
+            }
+
+            if (email && proyecto_id) {
+                const emailNormalizado = String(email).trim();
+                const yaExiste = await Interesado.findOne({
+                    where: {
+                        proyecto_id,
+                        email: { [Op.iLike]: emailNormalizado },
+                    },
+                });
+                if (yaExiste) {
+                    const error = new Error(`Ya existe un interesado con el correo "${emailNormalizado}" en este proyecto.`);
+                    error.status = 409;
+                    throw error;
+                }
             }
 
             // Se pasa id_interesado solo si es obligatorio
@@ -153,6 +168,9 @@ const createInteresados = async (data, usuarioId) => {
     } catch (error) {
         await transaction.rollback();
         console.error('Error al crear interesados:', error);
+        if (error && error.status === 409) {
+            throw error;
+        }
         throw new Error(`No se pudo crear los interesados: ${error.message}`);
     }
 };
@@ -376,24 +394,24 @@ const updateInteresado = async (id, data, usuarioId) => {
 };
 
 
-    // const getInteresadoListById = async (id) => {
-    //     try {
-    //         // Busca el interesado por su ID
-    //         const interesado = await Interesado.findByPk(id);
+// const getInteresadoListById = async (id) => {
+//     try {
+//         // Busca el interesado por su ID
+//         const interesado = await Interesado.findByPk(id);
 
-    //         // Si no se encuentra el interesado, lanza un error
-    //         if (!interesado) {
-    //             throw new Error('Interesado no encontrado');
-    //         }
+//         // Si no se encuentra el interesado, lanza un error
+//         if (!interesado) {
+//             throw new Error('Interesado no encontrado');
+//         }
 
-    //         // Retorna el interesado encontrado
-    //         return interesado;
-    //     } catch (error) {
-    //         // Maneja errores de la consulta
-    //         console.error('Error al obtener el interesado por ID:', error.message);
-    //         throw new Error('No se pudo obtener el interesado. Intente nuevamente.');
-    //     }
-    // };
+//         // Retorna el interesado encontrado
+//         return interesado;
+//     } catch (error) {
+//         // Maneja errores de la consulta
+//         console.error('Error al obtener el interesado por ID:', error.message);
+//         throw new Error('No se pudo obtener el interesado. Intente nuevamente.');
+//     }
+// };
 
 const getInteresadoById = async (id) => {
     try {
@@ -403,7 +421,7 @@ const getInteresadoById = async (id) => {
                 {
                     model: EvaluacionInteresado,
                     as: 'EvaluacionInteresado',
-                    attributes: ['id', 'compromiso' , 'poder', 'influencia', 'conocimiento', 'interesActitud', 'valoracion', 'accionEstrategica', 'responsableEstrategia', 'fechaEvaluacion'],
+                    attributes: ['id', 'compromiso', 'poder', 'influencia', 'conocimiento', 'interesActitud', 'valoracion', 'accionEstrategica', 'responsableEstrategia', 'fechaEvaluacion'],
                 },
                 {
                     model: NoDisponibilidad,
@@ -431,17 +449,17 @@ const getInteresadosById = async (id) => {
         // Realiza la búsqueda de interesado solo con id y nombre
         const interesado = await Interesado.findAll({
             where: { proyecto_id: id },  // Filtra por el id del proyecto
-            attributes: 
-            [
-                'id', 'codigo', 'nombre_interesado', 'rol', 'cargo', 'compania_clasificacion', 'proyecto_id', 'email', 'fecha_creacion',
-                // aqui va la evaluacion
-            ], 
+            attributes:
+                [
+                    'id', 'codigo', 'nombre_interesado', 'rol', 'cargo', 'compania_clasificacion', 'proyecto_id', 'email', 'fecha_creacion',
+                    // aqui va la evaluacion
+                ],
             include: [
                 {
                     model: EvaluacionInteresado,
                     as: 'EvaluacionInteresado', // Asegúrate de que este alias coincide con el definido en la relación
                     attributes: [
-                        'id',  'valoracion', 'fechaEvaluacion'
+                        'id', 'valoracion', 'fechaEvaluacion'
                     ]
                 }
             ]

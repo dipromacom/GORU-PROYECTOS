@@ -76,8 +76,9 @@ const createInteresado = async (req, res) => {
             params: req.body,
         });
 
-        // Respuesta en caso de error
-        return res.status(500).json({ success: false, message: 'Error al crear el interesado' });
+        // Respuesta en caso de error (409 si es un correo duplicado)
+        const status = error && error.status === 409 ? 409 : 500;
+        return res.status(status).json({ success: false, message: error.message || 'Error al crear el interesado' });
     }
 };
 

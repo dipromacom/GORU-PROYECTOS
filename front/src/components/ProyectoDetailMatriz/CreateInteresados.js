@@ -5,11 +5,12 @@ import { useEffect, useState } from "react";
 import { useSelector, useDispatch, connect } from 'react-redux';
 import { useParams } from 'react-router-dom'
 import { actions, selectors } from "../../reducers/project";
+import { toast } from 'react-toastify';
 import './matrizComponents.css';
 import TodoListForm from '../todoList/TodoListForm';
 import ViewInteresados from './ViewInteresados';
 
-export const CreateInteresados = ({ onNavigate, nombreinteresado, codInteresado, SetInteresado, esPrograma }) => {
+export const CreateInteresados = ({ onNavigate, nombreinteresado, codInteresado, SetInteresado, esPrograma, usuariosAsignados = [] }) => {
     const dispatch = useDispatch();
     const routeParams = useParams();
 
@@ -51,10 +52,28 @@ export const CreateInteresados = ({ onNavigate, nombreinteresado, codInteresado,
     const [fechaFinAccion, setFechaFinAccion] = useState('');
     const [fechaInicioAccion, setFechaInicioAccion] = useState('');
     const [verInteresados, setVerInteresados] = useState(false);
-    const [mostrarInteresados, setMostrarInteresados] = useState(false); 
+    const [mostrarInteresados, setMostrarInteresados] = useState(false);
 
     const labelText = esPrograma ? "Componente" : "Compañía / Clasificación";
     const placeholderText = esPrograma ? "Ingrese el componente" : "Ingrese la compañía o clasificación";
+
+    const handleSelectUsuarioAsignado = (e) => {
+        const uid = e.target.value;
+        if (!uid) return;
+        const found = (usuariosAsignados || []).find((u) => String(u.usuario_id || u.id || u.Usuario?.id) === String(uid));
+        if (found) {
+            const u = found.Usuario || found;
+            const p = u.Persona;
+            const nombre = p && (p.nombre || p.apellido) ? `${p.nombre || ''} ${p.apellido || ''}`.trim() : (u.username || '');
+            setInteresado(nombre);
+            if (u.username && u.username.includes('@')) {
+                setEmail(u.username);
+            }
+            if (found.RolProyecto?.nombre) {
+                setRol(found.RolProyecto.nombre);
+            }
+        }
+    };
 
 
     useEffect(() => {
@@ -221,6 +240,18 @@ export const CreateInteresados = ({ onNavigate, nombreinteresado, codInteresado,
             return;
         }
 
+        // Evitar correos duplicados dentro del mismo proyecto
+        const emailNorm = String(email).trim().toLowerCase();
+        const listaActual = Array.isArray(nombreinteresado) ? nombreinteresado : [];
+        const yaExisteCorreo = listaActual.some((item) => {
+            const em = String(item.email || '').trim().toLowerCase();
+            return em === emailNorm;
+        });
+        if (yaExisteCorreo) {
+            toast.error(`Ya existe un interesado con el correo "${String(email).trim()}" en este proyecto.`);
+            return;
+        }
+
         // Generar nuevo id para el interesado
         const nuevoCodInteresado = generarSiguienteCodigo();
 
@@ -264,10 +295,9 @@ export const CreateInteresados = ({ onNavigate, nombreinteresado, codInteresado,
 
         // Enviar el nuevo interesado a la API
         dispatch(actions.createInteresadoRequest(payloadInteresado));
-        setTimeout(() => {
-            window.location.reload(); // Recarga la página después de 1 segundo
-        }, 1000);
-        // Resetear el formulario
+        toast.success("Interesado agregado exitosamente.");
+
+        // Resetear el formulario para permitir agregar otro sin salir de la pestaña
         resetInteresadoFormFields();
     };
 
@@ -297,6 +327,36 @@ export const CreateInteresados = ({ onNavigate, nombreinteresado, codInteresado,
         <>
             <Form className="blue">
                 {/* Campos ID, Interesado, Código, Rol, Cargo, Compañía/Clasificación */}
+                {usuariosAsignados && usuariosAsignados.length > 0 && (
+                    <div className="row mb-3">
+                        <div className="col-md-6">
+                            <Form.Group controlId="selectUsuarioAsignado">
+                                <Form.Label>
+                                    <i className="bi bi-person-check-fill me-1 text-primary" />
+                                    Vincular con Integrante / Recurso Asignado:
+                                </Form.Label>
+                                <Form.Control as="select" onChange={handleSelectUsuarioAsignado} defaultValue="">
+                                    <option value="">-- Seleccionar integrante existente con usuario/licencia --</option>
+                                    {usuariosAsignados.map(item => {
+                                        const uid = item.usuario_id || item.id || item.Usuario?.id;
+                                        const u = item.Usuario || item;
+                                        const p = u.Persona;
+                                        const nom = p && (p.nombre || p.apellido) ? `${p.nombre || ''} ${p.apellido || ''}`.trim() : (u.username || `Usuario #${uid}`);
+                                        const rol = item.RolProyecto?.nombre ? ` (${item.RolProyecto.nombre})` : '';
+                                        return (
+                                            <option key={uid} value={uid}>
+                                                {nom} - {u.username}{rol}
+                                            </option>
+                                        );
+                                    })}
+                                </Form.Control>
+                                <Form.Text className="text-muted">
+                                    Al elegir un integrante asignado, se auto-completa el nombre, correo y rol con su cuenta registrada.
+                                </Form.Text>
+                            </Form.Group>
+                        </div>
+                    </div>
+                )}
                 <div className="row">
                     <div className="col-md-2">
                         <Form.Group controlId="idInteresado">
@@ -355,7 +415,7 @@ export const CreateInteresados = ({ onNavigate, nombreinteresado, codInteresado,
                     <div className="col-md-6">
                         <Form.Group controlId="companiaClasificacion">
                             <Form.Label>{labelText}</Form.Label>
-                           <Form.Control
+                            <Form.Control
                                 type="text"
                                 placeholder={placeholderText}
                                 value={companiaClasificacion}
@@ -502,7 +562,7 @@ export const CreateInteresados = ({ onNavigate, nombreinteresado, codInteresado,
 
                 {/* Expectativas sobre el Proyecto */}
                 <Form.Group controlId="expectativasProyecto">
-                    <h5>Expectativas sobre el {esPrograma? "Componente" : "Proyecto"}</h5>
+                    <h5>Expectativas sobre el {esPrograma ? "Componente" : "Proyecto"}</h5>
                     <Form.Label>Expectativas del Proyecto</Form.Label>
                     <Form.Control
                         as="textarea"

@@ -10,6 +10,7 @@ import * as Api from '../../api';
 import DocumentFormModal from './DocumentFormModal';
 import ScrumDocumentPdf from './ScrumDocumentPdf';
 import ScrumPill from './ScrumPill';
+import SolicitarAprobacionModal from '../aprobaciones/SolicitarAprobacionModal';
 import {
     DOCUMENT_TYPES, DOCUMENT_STATES, DOCUMENT_RELATION_TYPES, DOCUMENT_STATE_STYLES, labelFor,
 } from './scrumConstants';
@@ -43,6 +44,8 @@ function DocsPanel({
     const [viewDoc, setViewDoc] = useState(null);
     const [commentText, setCommentText] = useState('');
     const [commentSaving, setCommentSaving] = useState(false);
+    const [showAprobacionModal, setShowAprobacionModal] = useState(false);
+    const [docToApprove, setDocToApprove] = useState(null);
 
     const loadDocs = useCallback(() => {
         setLoading(true);
@@ -415,6 +418,18 @@ function DocsPanel({
                                                 </Button>
                                                 {puedeGestionar && (
                                                     <>
+                                                        <Button
+                                                            variant="link"
+                                                            size="sm"
+                                                            className="p-0 me-2 text-warning"
+                                                            title="Enviar a flujo de aprobación"
+                                                            onClick={() => {
+                                                                setDocToApprove(doc);
+                                                                setShowAprobacionModal(true);
+                                                            }}
+                                                        >
+                                                            <i className="bi bi-send-check" />
+                                                        </Button>
                                                         <Button variant="link" size="sm" className="p-0 me-2" onClick={() => openEdit(doc)}>
                                                             <i className="bi bi-pencil" />
                                                         </Button>
@@ -541,15 +556,41 @@ function DocsPanel({
                                 <i className="bi bi-file-earmark-pdf me-1" /> Exportar PDF
                             </Button>
                             {puedeGestionar && (
-                                <Button variant="outline-primary" size="sm" onClick={() => openEdit(viewDoc)}>
-                                    <i className="bi bi-pencil me-1" /> Editar
-                                </Button>
+                                <>
+                                    <Button
+                                        variant="outline-warning"
+                                        size="sm"
+                                        className="text-dark"
+                                        onClick={() => {
+                                            setDocToApprove(viewDoc);
+                                            setShowAprobacionModal(true);
+                                        }}
+                                    >
+                                        <i className="bi bi-send-check me-1" /> Aprobar
+                                    </Button>
+                                    <Button variant="outline-primary" size="sm" onClick={() => openEdit(viewDoc)}>
+                                        <i className="bi bi-pencil me-1" /> Editar
+                                    </Button>
+                                </>
                             )}
                             <Button variant="secondary" size="sm" onClick={() => setViewDoc(null)}>Cerrar</Button>
                         </Modal.Footer>
                     </>
                 )}
             </Modal>
+
+            <SolicitarAprobacionModal
+                show={showAprobacionModal}
+                onHide={() => {
+                    setShowAprobacionModal(false);
+                    setDocToApprove(null);
+                }}
+                proyectoId={projectId}
+                moduloTipo="DOCUMENTACION"
+                referenciaId={docToApprove?.id}
+                tituloDefault={docToApprove ? `Aprobación de Documento: ${docToApprove.titulo}` : 'Aprobación de Documento'}
+                snapshotData={docToApprove}
+            />
         </div>
     );
 }

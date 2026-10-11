@@ -7,6 +7,7 @@ const sagas = [
     takeEvery(types.FETCH_TIMESHEET_REQUEST, handleFetchTimesheet),
     takeEvery(types.SAVE_TIMESHEET_REQUEST, handleSaveTimesheet),
     takeEvery(types.SUBMIT_TIMESHEET_REQUEST, handleSubmitTimesheet),
+    takeEvery(types.FETCH_HORAS_REQUEST, handleFetchHoras),
 ];
 
 export default sagas;
@@ -88,5 +89,27 @@ function* handleSubmitTimesheet({ desde, hasta }) {
     } catch (e) {
         onError(e);
         yield put(actions.submitTimesheetError());
+    }
+}
+
+function* handleFetchHoras({ proyectoIds, programaId, desde, hasta }) {
+    try {
+        const params = { desde, hasta };
+        if (programaId) {
+            params.programaId = programaId;
+        } else if (proyectoIds && proyectoIds.length > 0) {
+            params.proyectoIds = Array.isArray(proyectoIds) ? proyectoIds.join(',') : String(proyectoIds);
+        }
+
+        const response = yield call(Api.getHorasTimesheet, params);
+        const { success, data } = response.data;
+        if (success) {
+            yield put(actions.fetchHorasSuccess(data.rows));
+        } else {
+            yield put(actions.fetchHorasError());
+        }
+    } catch (e) {
+        onError(e);
+        yield put(actions.fetchHorasError());
     }
 }

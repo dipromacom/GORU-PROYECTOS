@@ -1,7 +1,7 @@
 import React from 'react';
 import { Table, Button, Badge } from 'react-bootstrap';
 
-const InformeAvanceList = ({ listaInformes, onEdit, onDelete, onDownloadPDF }) => {
+const InformeAvanceList = ({ listaInformes, onEdit, onDelete, onDownloadPDF, onSolicitarAprobacion }) => {
     return (
         <div className="table-responsive">
             <Table striped bordered hover>
@@ -27,9 +27,21 @@ const InformeAvanceList = ({ listaInformes, onEdit, onDelete, onDownloadPDF }) =
                                 })}
                             </td>
                             <td className="text-center">
-                                <Badge bg="success">Completado</Badge>
+                                <Badge variant="success">Completado</Badge>
                             </td>
                             <td className="text-center">
+                                {onSolicitarAprobacion && (
+                                    <Button
+                                        variant="outline-warning"
+                                        size="sm"
+                                        className="me-2 text-dark"
+                                        title="Enviar a flujo de aprobación"
+                                        onClick={() => onSolicitarAprobacion(informe)}
+                                    >
+                                        <i className="bi bi-send-check me-1"></i>
+                                        Aprobar
+                                    </Button>
+                                )}
                                 <Button
                                     variant="outline-primary"
                                     size="sm"

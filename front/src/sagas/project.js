@@ -248,13 +248,16 @@ function* handleInsertInteresado({ payload }) {
         const response = yield call(Api.createInteresadosBatch, payload);
         const { success, data } = response.data;
         if (success) {
-            //const currentInteresados = yield select(state => state.interesados);
             const currentInteresados = yield select(state => state.project.interesados);
             const updatedInteresados = [...(currentInteresados || []), ...data];
             yield put({ type: types.CREATE_INTERESADO_SUCCESS, interesados: updatedInteresados });
-            yield put({ type: types.GET_LIST_INTERESADOS_SUCCESS, interesados: updatedInteresados });
+            const proyectoId = (Array.isArray(payload) ? payload[0] : payload)?.proyecto_id;
+            if (proyectoId) {
+                yield call(handleGetListInteresados, { projectId: proyectoId });
+            }
         } else {
             yield put({ type: types.CREATE_INTERESADO_ERROR });
+            toast.error(response.data?.message || 'No se pudo crear el interesado.');
         }
     } catch (e) {
         yield put({ type: types.CREATE_INTERESADO_ERROR });
@@ -270,7 +273,6 @@ function* handleUpdateInteresado({ payload }) {
 
         if (success) {
             // 🔹 Obtener la lista actual desde el store
-            //const currentInteresados = yield select(state => state.interesados);
             const currentInteresados = yield select(state => state.project.interesados);
             // 🔹 Reemplazar el interesado actualizado dentro de la lista
             const updatedInteresados = (currentInteresados || []).map(item =>
@@ -279,9 +281,12 @@ function* handleUpdateInteresado({ payload }) {
 
             // 🔹 Actualizar en el store
             yield put({ type: types.UPDATE_INTERESADO_SUCCESS, interesados: updatedInteresados });
-            yield put({ type: types.GET_LIST_INTERESADOS_SUCCESS, interesados: updatedInteresados });
+            if (payload?.proyecto_id) {
+                yield call(handleGetListInteresados, { projectId: payload.proyecto_id });
+            }
         } else {
             yield put({ type: types.UPDATE_INTERESADO_ERROR });
+            toast.error(response.data?.message || 'No se pudo actualizar el interesado.');
         }
     } catch (e) {
         yield put({ type: types.UPDATE_INTERESADO_ERROR });

@@ -534,7 +534,7 @@ const InformeAvanceModal = ({
                                                     <td className="text-center">{enc.cumplimiento_alcance || '-'}</td>
                                                     <td className="text-center">{enc.calidad_entregado || '-'}</td>
                                                     <td className="text-center">
-                                                        <Badge bg={promedio >= 4 ? 'success' : promedio >= 3 ? 'warning' : 'danger'}>
+                                                        <Badge variant={promedio >= 4 ? 'success' : promedio >= 3 ? 'warning' : 'danger'}>
                                                             {promedio} / 5
                                                         </Badge>
                                                     </td>
@@ -574,12 +574,12 @@ const InformeAvanceModal = ({
                                                 <td><strong>{sol.nombre_cambio}</strong></td>
                                                 <td>{sol.nombre_solicitante}</td>
                                                 <td className="text-center">
-                                                    <Badge bg={getBadgeImpacto(sol.impacto_proyecto)}>
+                                                    <Badge variant={getBadgeImpacto(sol.impacto_proyecto)}>
                                                         {sol.impacto_proyecto}
                                                     </Badge>
                                                 </td>
                                                 <td className="text-center">
-                                                    <Badge bg={getBadgeEstadoCambio(sol.estado)}>
+                                                    <Badge variant={getBadgeEstadoCambio(sol.estado)}>
                                                         {sol.estado}
                                                     </Badge>
                                                 </td>

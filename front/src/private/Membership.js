@@ -2,7 +2,8 @@ import React, { useState, useEffect, useMemo } from "react";
 import "./Membership.css";
 import GoruLogo from '../img/Goru-logo.svg';
 import { actions as usuarioActions, selectors as usuarioSelectors } from "../reducers/usuario";
-import { selectors as sessionSelectors } from "../reducers/session";
+import { actions as sessionActions, selectors as sessionSelectors } from "../reducers/session";
+import { actions as routesActions } from "../reducers/routes";
 import LoaderButton from "../components/loaderButton/LoaderButton";
 import { onError } from "../libs/errorLib";
 import { connect } from "react-redux";
@@ -10,6 +11,7 @@ import MembershipOption from "../components/membershipOption/MembershipOption";
 import ContactPopup from "../components/contactPopup/ContactPopup";
 import { actions as personaActions, selectors as personaSelectors } from "../reducers/persona";
 import Alert from "react-bootstrap/Alert";
+import Button from "react-bootstrap/Button";
 import {
   getAllowedMembershipValuesForUser,
   userHasTipoLicencia,
@@ -29,22 +31,25 @@ function Membership({ dispatch, isLoading, user, persona }) {
   const hasLicencia = userHasTipoLicencia(user);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      dispatch(routesActions.goTo("login"));
+      return;
+    }
     if (value && !allowed.has(value)) {
       setValue("");
       setIsMembershipSelected(null);
     }
-  }, [user, value, allowed]);
+  }, [user, value, allowed, dispatch]);
 
   useEffect(() => {
     function onLoad() {
-      if (!(user === null || user === undefined)) {
+      if (user && user.id) {
         dispatch(personaActions.getProfile(user.id));
       }
     }
 
     onLoad();
-  }, []);
+  }, [user, dispatch]);
 
   useEffect(() => {
     function validatePersona() {
@@ -56,11 +61,15 @@ function Membership({ dispatch, isLoading, user, persona }) {
     validatePersona();
   }, [persona]);
 
+  function handleLogout() {
+    dispatch(sessionActions.logout());
+  }
+
   function handleOptionClick(v) {
     if (!allowed.has(v)) return;
     setIsMembershipSelected(v);
     setValue(v);
-    if (hasLicencia) {
+    if (hasLicencia && user) {
       try {
         dispatch(usuarioActions.setMembresia(user.id, v));
       } catch (e) {
@@ -73,7 +82,7 @@ function Membership({ dispatch, isLoading, user, persona }) {
 
   function handleContinue() {
     try {
-      if (!hasLicencia || !selectionAllowed) {
+      if (!hasLicencia || !selectionAllowed || !user) {
         return;
       }
       dispatch(usuarioActions.setMembresia(user.id, value));
@@ -86,9 +95,20 @@ function Membership({ dispatch, isLoading, user, persona }) {
 
   return (
     <div className="Membership container">
-      <div className="header">
+      <div className="header d-flex justify-content-between align-items-center">
         <div>
           <img src={GoruLogo} className="App-logo" alt="logo" />
+        </div>
+        <div>
+          <Button
+            variant="outline-secondary"
+            size="sm"
+            onClick={handleLogout}
+            className="d-flex align-items-center"
+            style={{ borderRadius: '20px', padding: '6px 16px', fontSize: '13px' }}
+          >
+            <i className="bi bi-box-arrow-right me-1"></i> Cerrar Sesión
+          </Button>
         </div>
       </div>
 
@@ -107,7 +127,13 @@ function Membership({ dispatch, isLoading, user, persona }) {
         {!hasLicencia && (
           <Alert variant="warning" className="mx-3">
             Su cuenta no tiene un tipo de licencia asignado. No puede continuar hasta que un administrador
-            asigne un plan en el sistema. Si cree que es un error, contacte a soporte.
+            asigne un plan en el sistema. Si cree que es un error, contacte a soporte o{' '}
+            <span
+              onClick={handleLogout}
+              style={{ textDecoration: 'underline', cursor: 'pointer', fontWeight: 'bold' }}
+            >
+              cierre sesión aquí
+            </span>.
           </Alert>
         )}
 
@@ -157,7 +183,14 @@ function Membership({ dispatch, isLoading, user, persona }) {
               <strong>GORU</strong> Gestión de Portafolio y Proyectos © 2021
             </p>
           </div>
-          <div className="float-right">
+          <div className="float-right d-flex align-items-center" style={{ gap: '15px' }}>
+            <span
+              className="footer-text-link"
+              onClick={handleLogout}
+              style={{ color: '#dc3545', fontWeight: 500 }}
+            >
+              Cerrar Sesión
+            </span>
             <ContactPopup>
               <p className="footer-text-link">Contacto</p>
             </ContactPopup>

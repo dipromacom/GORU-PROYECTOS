@@ -13,6 +13,10 @@ export const types = {
     SUBMIT_TIMESHEET_SUCCESS: "timesheet/SUBMIT_TIMESHEET_SUCCESS",
     SUBMIT_TIMESHEET_ERROR: "timesheet/SUBMIT_TIMESHEET_ERROR",
 
+    FETCH_HORAS_REQUEST: "timesheet/FETCH_HORAS_REQUEST",
+    FETCH_HORAS_SUCCESS: "timesheet/FETCH_HORAS_SUCCESS",
+    FETCH_HORAS_ERROR: "timesheet/FETCH_HORAS_ERROR",
+
     UPDATE_ENTRY: "timesheet/UPDATE_ENTRY",
     CLEAR_ALERT: "timesheet/CLEAR_ALERT",
     CLEAN: "timesheet/CLEAN",
@@ -63,6 +67,23 @@ export const actions = {
         type: types.SUBMIT_TIMESHEET_ERROR,
     }),
 
+    fetchHoras: ({ proyectoIds, programaId, desde, hasta }) => ({
+        type: types.FETCH_HORAS_REQUEST,
+        proyectoIds,
+        programaId,
+        desde,
+        hasta,
+    }),
+
+    fetchHorasSuccess: (rows) => ({
+        type: types.FETCH_HORAS_SUCCESS,
+        rows,
+    }),
+
+    fetchHorasError: () => ({
+        type: types.FETCH_HORAS_ERROR,
+    }),
+
     updateEntry: (key, entry) => ({
         type: types.UPDATE_ENTRY,
         key,
@@ -85,6 +106,8 @@ export const selectors = {
     getSaving: ({ timesheet }) => timesheet.saving,
     getSubmitting: ({ timesheet }) => timesheet.submitting,
     getAlert: ({ timesheet }) => timesheet.alertMessage,
+    getHorasRows: ({ timesheet }) => timesheet.horasRows || [],
+    getHorasLoading: ({ timesheet }) => timesheet.horasLoading,
 };
 
 const defaultState = {
@@ -94,6 +117,8 @@ const defaultState = {
     saving: false,
     submitting: false,
     alertMessage: null,
+    horasRows: [],
+    horasLoading: false,
 };
 
 const buildEntriesMap = (entries) => {
@@ -169,6 +194,23 @@ const timesheetReducer = (state = defaultState, action = {}) => {
                 ...state,
                 submitting: false,
                 alertMessage: { type: 'danger', text: 'Ocurrió un problema al enviar las horas del periodo.' }
+            };
+
+        case types.FETCH_HORAS_REQUEST:
+            return { ...state, horasLoading: true };
+
+        case types.FETCH_HORAS_SUCCESS:
+            return {
+                ...state,
+                horasLoading: false,
+                horasRows: action.rows || [],
+            };
+
+        case types.FETCH_HORAS_ERROR:
+            return {
+                ...state,
+                horasLoading: false,
+                horasRows: [],
             };
 
         case types.UPDATE_ENTRY:

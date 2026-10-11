@@ -8,6 +8,7 @@ import { v4 as uuidv4 } from "uuid";
 import InteresadosMultiSelect from "./InteresadosMultiSelect";
 import IntegrantesMultiSelect from "./IntegrantesMultiSelect";
 import ActualizarAvanceModal from "./ActualizarAvanceModal";
+import RegistrarTiempoModal from "../timesheet/RegistrarTiempoModal";
 import { actions as ganttActions, selectors as ganttSelectors } from "../../reducers/gantt";
 import "./GanttChart.css";
 import moment from "moment";
@@ -51,6 +52,27 @@ const GanttChart = ({ projectId, interesados = [], integrantes = [], tasks: rawT
 
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [deleteId, setDeleteId] = useState(null);
+
+    // --- Registro de tiempo rápido (Punto 19) ---
+    const [registroTiempo, setRegistroTiempo] = useState(null);
+    const openRegistroTiempo = (t) => setRegistroTiempo(t);
+    const opcionesUsuariosRegistro = useMemo(() => {
+        const ids = registroTiempo && Array.isArray(registroTiempo.usuarios_id) ? registroTiempo.usuarios_id : [];
+        if (ids.length === 0) return null;
+        const ops = [];
+        ids.forEach((id) => {
+            const found = integrantes.find((x) => String(x.usuario_id || x.id || x.Usuario && x.Usuario.id) === String(id));
+            if (found) {
+                const u = found.Usuario || found;
+                const p = u.Persona;
+                const nombre = (p && (p.nombre || p.apellido))
+                    ? `${p.nombre || ''} ${p.apellido || ''}`.trim()
+                    : (u.username || `Usuario #${id}`);
+                ops.push({ id, nombre });
+            }
+        });
+        return ops.length > 0 ? ops : null;
+    }, [registroTiempo, integrantes]);
 
     // --- Carga inicial ---
     useEffect(() => {
@@ -1136,6 +1158,14 @@ const GanttChart = ({ projectId, interesados = [], integrantes = [], tasks: rawT
                                                     <>
                                                         <Button
                                                             size="sm"
+                                                            variant="outline-success"
+                                                            title="Registrar tiempo"
+                                                            onClick={() => openRegistroTiempo(t)}
+                                                        >
+                                                            ⏱
+                                                        </Button>
+                                                        <Button
+                                                            size="sm"
                                                             variant="outline-secondary"
                                                             onClick={() => openEdit(t.id)}
                                                         >
@@ -1242,6 +1272,14 @@ const GanttChart = ({ projectId, interesados = [], integrantes = [], tasks: rawT
                                     <div className="gantt-item-actions">
                                         {!cerrado && (
                                             <>
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline-success"
+                                                    title="Registrar tiempo"
+                                                    onClick={() => openRegistroTiempo(t)}
+                                                >
+                                                    ⏱
+                                                </Button>
                                                 <Button
                                                     size="sm"
                                                     variant="outline-secondary"
@@ -1545,6 +1583,20 @@ const GanttChart = ({ projectId, interesados = [], integrantes = [], tasks: rawT
                 selectedTaskIds={selectedTaskIds}
                 onApply={handleApplyActualizarAvance}
             />
+
+            {/* --- Modal Registrar Tiempo (Punto 19) --- */}
+            {registroTiempo && (
+                <RegistrarTiempoModal
+                    show={Boolean(registroTiempo)}
+                    onClose={() => setRegistroTiempo(null)}
+                    proyectoId={safeProjectId}
+                    proyectoNombre={null}
+                    taskId={registroTiempo.id}
+                    taskNombre={registroTiempo.name}
+                    usuariosOptions={opcionesUsuariosRegistro}
+                    onRegistrado={() => undefined}
+                />
+            )}
         </>
     );
 };

@@ -520,6 +520,10 @@ export const getProgramasLista = () => apiWithToken.get('/proyecto/programas/lis
 // --- TIMESHEET (HOJA DE TIEMPOS) ---
 export const getMyTimesheet = (desde, hasta) =>
   apiWithToken.get('/timesheet/my-sheet', { params: { desde, hasta } });
+export const getHorasTimesheet = (params) =>
+  apiWithToken.get('/timesheet/horas', { params });
+export const getTareasTimesheet = (params) =>
+  apiWithToken.get('/timesheet/tareas', { params });
 export const postSaveTimesheet = (payload) =>
   apiWithToken.post('/timesheet/save', payload);
 export const postSubmitTimesheet = (payload) =>

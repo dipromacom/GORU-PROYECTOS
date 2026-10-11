@@ -320,7 +320,7 @@ function Timesheet({ user, tasks, entries, loading, saving, submitting, alertMes
                                         >
                                             <div className="timesheet-day-name">{d.format('ddd')}</div>
                                             <div className="timesheet-day-number">{d.format('D')}</div>
-                                            <div className="timesheet-day-sum">{daySum > 0 ? `${daySum.toFixed(1)}h` : '0h'}</div>
+                                            <div className={`timesheet-day-sum ${daySum > 8 ? 'over-8h' : ''}`}>{daySum > 0 ? `${daySum.toFixed(1)}h` : '0h'}</div>
                                         </th>
                                     );
                                 })}

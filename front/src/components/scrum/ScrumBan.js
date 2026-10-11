@@ -5,6 +5,7 @@ import { PriorityPill, TipoPill } from './ScrumPill';
 import { getEpicLabel } from './scrumHelpers';
 import { toast } from 'react-toastify';
 import * as Api from '../../api';
+import RegistrarTiempoModal from '../timesheet/RegistrarTiempoModal';
 
 const COLUMNS = [
     { key: 'todo', label: 'Por hacer', variant: 'secondary' },
@@ -26,6 +27,7 @@ export default function ScrumBan({ projectId, sprintStories, onMove }) {
     const [reopenTarget, setReopenTarget] = useState(null);
     const [showReopenConfirm, setShowReopenConfirm] = useState(false);
     const [showReopenFinal, setShowReopenFinal] = useState(false);
+    const [registroStory, setRegistroStory] = useState(null);
 
     const storiesByColumn = (colKey) =>
         (sprintStories || []).filter((s) => (s.kanban_column || 'todo') === colKey);
@@ -171,6 +173,16 @@ export default function ScrumBan({ projectId, sprintStories, onMove }) {
                                                                                 <div className="text-muted mt-1" style={{ fontSize: 11 }}>
                                                                                     <i className="bi bi-person me-1" />
                                                                                     {story.Asignado?.username || '—'}
+                                                                                    <Button
+                                                                                        size="sm"
+                                                                                        variant="outline-success"
+                                                                                        className="ms-2"
+                                                                                        style={{ fontSize: 10 }}
+                                                                                        title="Registrar tiempo de este recurso"
+                                                                                        onClick={() => setRegistroStory(story)}
+                                                                                    >
+                                                                                        <i className="bi bi-clock me-1" />Registrar
+                                                                                    </Button>
                                                                                 </div>
                                                                             )}
                                                                             {story.estimado_at && (
@@ -271,6 +283,17 @@ export default function ScrumBan({ projectId, sprintStories, onMove }) {
                     </Button>
                 </Modal.Footer>
             </Modal>
+
+            {registroStory && (
+                <RegistrarTiempoModal
+                    show={Boolean(registroStory)}
+                    onClose={() => setRegistroStory(null)}
+                    proyectoId={projectId}
+                    usuarioId={registroStory.asignado_a}
+                    nombreUsuario={registroStory.Asignado?.username || `Usuario #${registroStory.asignado_a}`}
+                    onRegistrado={() => undefined}
+                />
+            )}
         </>
     );
 }

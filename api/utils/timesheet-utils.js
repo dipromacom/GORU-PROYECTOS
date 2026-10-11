@@ -144,13 +144,62 @@ const getMyTimesheet = async ({ usuarioId, desde, hasta }) => {
 };
 
 /**
+ * Obtiene las tareas Gantt de un proyecto (para el registro de tiempo desde
+ * cualquier vista). Si se indica usuarioId, filtra las tareas donde ese
+ * usuario está asignado. Punto 19 del plan.
+ */
+const getTareasParaRegistro = async ({ proyectoId, usuarioId }) => {
+    try {
+        const pid = parseInt(proyectoId, 10);
+        if (isNaN(pid)) return { tasks: [] };
+
+        const where = { project_id: pid };
+        if (usuarioId) {
+            const uid = parseInt(usuarioId, 10);
+            if (!isNaN(uid)) {
+                where[Op.and] = [
+                    db.literal(`"gantt_task"."usuarios_id"::jsonb @> '[${uid}]'::jsonb`),
+                    db.literal(`"gantt_task"."usuarios_id"::jsonb @> '["${uid}"]'::jsonb`)
+                ];
+            }
+        }
+
+        const tasks = await GanttTask.findAll({
+            where,
+            attributes: ['id', 'name', 'start_date', 'end_date', 'duration', 'horas_estimadas', 'progress', 'status', 'type', 'parent_id', 'usuarios_id'],
+            include: [{
+                model: Proyecto,
+                as: 'Proyecto',
+                attributes: ['id', 'nombre']
+            }],
+            order: [
+                ['start_date', 'ASC'],
+                ['name', 'ASC']
+            ]
+        });
+
+        return { tasks: tasks.map(t => t.toJSON()) };
+    } catch (error) {
+        logger.error({
+            message: error.message,
+            source: file,
+            method: "getTareasParaRegistro()",
+            params: { proyectoId, usuarioId }
+        });
+        throw error;
+    }
+};
+
+/**
  * Guarda entradas de tiempos (en modo borrador).
  * Payload: { entries: [{ task_id, project_id, fecha, horas }] }
+ * Si se indica registroParaUsuarioId, las horas se imputan a ese usuario
+ * (el llamante debe contar con permiso de gestión; lo valida el controller).
  */
-const saveTimesheet = async ({ usuarioId, entries }) => {
+const saveTimesheet = async ({ usuarioId, entries, registroParaUsuarioId }) => {
     const transaction = await db.transaction();
     try {
-        const uid = parseInt(usuarioId, 10);
+        const uid = parseInt(registroParaUsuarioId || usuarioId, 10);
         const results = [];
 
         for (const item of entries) {
@@ -331,8 +380,97 @@ const submitTimesheet = async ({ usuarioId, desde, hasta, entries }) => {
     }
 };
 
+/**
+ * Reporte de horas por persona/día para uno o varios proyectos (o un programa).
+ * Agrega las entradas de timesheet_entry agrupando por (usuario, proyecto, fecha)
+ * y las devuelve listas para armar una tabla pivot (persona x día).
+ * Punto 20 del plan: "vista horas interesados por día".
+ */
+const getHorasPersonas = async ({ proyectoIds = [], desde, hasta }) => {
+    try {
+        const ids = proyectoIds
+            .map(id => parseInt(id, 10))
+            .filter(id => !isNaN(id) && id > 0);
+
+        if (ids.length === 0) return { rows: [] };
+
+        const entries = await TimesheetEntry.findAll({
+            where: {
+                project_id: { [Op.in]: ids },
+                fecha: { [Op.between]: [desde, hasta] }
+            },
+            include: [
+                {
+                    model: Proyecto,
+                    as: 'Proyecto',
+                    attributes: ['id', 'numero', 'nombre']
+                },
+                {
+                    model: Usuario,
+                    as: 'Usuario',
+                    attributes: ['id', 'username'],
+                    include: [{
+                        model: Persona,
+                        as: 'Persona',
+                        attributes: ['nombre', 'apellido']
+                    }]
+                }
+            ],
+            order: [
+                [{ model: Usuario, as: 'Usuario' }, { model: Persona, as: 'Persona' }, 'nombre', 'ASC'],
+                [{ model: Proyecto, as: 'Proyecto' }, 'nombre', 'ASC'],
+                ['fecha', 'ASC']
+            ]
+        });
+
+        // Agregar horas por (usuario, proyecto, fecha)
+        const rows = [];
+        const index = {};
+        for (const entry of entries) {
+            const json = entry.toJSON();
+            const usuario = json.Usuario || {};
+            const persona = usuario.Persona || {};
+            const proyecto = json.Proyecto || {};
+            const usuarioId = json.usuario_id;
+            const projectId = json.project_id;
+            const fechaStr = json.fecha; // DATEONLY -> 'YYYY-MM-DD'
+            const key = `${usuarioId}|${projectId}|${fechaStr}`;
+
+            if (!index[key]) {
+                const nombre = `${persona.nombre || ''} ${persona.apellido || ''}`.trim() || usuario.username || `Usuario ${usuarioId}`;
+                index[key] = {
+                    usuario_id: usuarioId,
+                    usuario_nombre: nombre,
+                    correo: usuario.username || '',
+                    project_id: projectId,
+                    proyecto_nombre: proyecto.nombre || `Proyecto #${projectId}`,
+                    fecha: fechaStr,
+                    horas: 0
+                };
+                rows.push(index[key]);
+            }
+            index[key].horas += parseFloat(json.horas || 0);
+        }
+
+        // Redondear a 2 decimales
+        rows.forEach(r => { r.horas = parseFloat(r.horas.toFixed(2)); });
+
+        return { rows };
+    } catch (error) {
+        logger.error({
+            message: error.message,
+            source: file,
+            method: "getHorasPersonas()",
+            params: { proyectoIds, desde, hasta }
+        });
+        throw error;
+    }
+};
+
 module.exports = {
     getMyTimesheet,
     saveTimesheet,
-    submitTimesheet
+    submitTimesheet,
+    getHorasPersonas,
+    getTareasParaRegistro
 };

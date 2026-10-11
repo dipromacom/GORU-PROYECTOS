@@ -82,6 +82,7 @@ import SolicitarAprobacionModal from "../components/aprobaciones/SolicitarAproba
 import { actions as aprobacionActions, selectors as aprobacionSelectors } from "../reducers/aprobaciones";
 import ProgramaProyectos from "../components/programaProyectos/ProgramaProyectos";
 import ResumenProgramaAgregado from "../components/proyectoDetails/ResumenProgramaAgregado";
+import HorasPersonas from "../components/timesheet/HorasPersonas";
 
 import { actions as programaActions, selectors as programaSelectors } from "../reducers/programa";
 import {
@@ -400,6 +401,13 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
 
     const [showChangeModal, setShowChangeModal] = useState(false);
     const [selectedChange, setSelectedChange] = useState(null);
+
+    const [showAprobacionInforme, setShowAprobacionInforme] = useState(false);
+    const [informeToApprove, setInformeToApprove] = useState(null);
+    const [showAprobacionCambio, setShowAprobacionCambio] = useState(false);
+    const [cambioToApprove, setCambioToApprove] = useState(null);
+    const [showAprobacionEncuesta, setShowAprobacionEncuesta] = useState(false);
+    const [encuestaToApprove, setEncuestaToApprove] = useState(null);
 
     useEffect(() => {
         if (numericId) {
@@ -926,6 +934,9 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
 
     const handleRefresh = () => {
         dispatch(projectActions.getProjectDetailRequest(routeParams.id));
+        if (activeKey === 'Matriz-Interesados' || activeKey === 'Crear-Interesado') {
+            dispatch(projectActions.getInteresadoList(routeParams.id));
+        }
         if (activeKey === 'to-do') {
             dispatch(projectActions.getTasksById({ idProject: routeParams.id, done: taskFilter }));
         }
@@ -1222,7 +1233,10 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                     {(planificado || ejecutado || cerrado) && (
                                         <>
                                             {puede(PermProy.INTERESADOS_VER) && (
-                                                <Nav.Item><Nav.Link eventKey="Matriz-Interesados">Interesados</Nav.Link></Nav.Item>
+                                                <>
+                                                    <Nav.Item><Nav.Link eventKey="Matriz-Interesados">Interesados</Nav.Link></Nav.Item>
+                                                    <Nav.Item><Nav.Link eventKey="horas">Horas Registradas</Nav.Link></Nav.Item>
+                                                </>
                                             )}
                                             {(!esActividad && !esPrograma) && puede(PermProy.ANALISIS_AMBIENTAL_VER) && (
                                                 <Nav.Item><Nav.Link eventKey="Analisis-ambiental">Analisis Ambiental</Nav.Link></Nav.Item>
@@ -1620,14 +1634,27 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
 
                                                                                 </td>
                                                                                 <td className="text-center">
-                                                                                    <Button
-                                                                                        variant="outline-info"
-                                                                                        size="sm"
-                                                                                        onClick={() => handleVerDetalleEncuesta(enc)}
-                                                                                    >
-                                                                                        <i className="bi bi-eye me-1"></i>
-                                                                                        Ver Detalle
-                                                                                    </Button>
+                                                                                    <div className="d-flex gap-2 justify-content-center">
+                                                                                        <Button
+                                                                                            variant="outline-warning"
+                                                                                            size="sm"
+                                                                                            title="Enviar a flujo de aprobación"
+                                                                                            onClick={() => {
+                                                                                                setEncuestaToApprove(enc);
+                                                                                                setShowAprobacionEncuesta(true);
+                                                                                            }}
+                                                                                        >
+                                                                                            <i className="bi bi-send-check me-1"></i>
+                                                                                        </Button>
+                                                                                        <Button
+                                                                                            variant="outline-info"
+                                                                                            size="sm"
+                                                                                            onClick={() => handleVerDetalleEncuesta(enc)}
+                                                                                        >
+                                                                                            <i className="bi bi-eye me-1"></i>
+                                                                                            Ver Detalle
+                                                                                        </Button>
+                                                                                    </div>
                                                                                 </td>
                                                                             </tr>
                                                                         ))}
@@ -1750,6 +1777,18 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                                                                             <i className="bi bi-eye"></i>
                                                                                         </Button>
 
+                                                                                        <Button
+                                                                                            variant="outline-warning"
+                                                                                            size="sm"
+                                                                                            title="Enviar a flujo de aprobación"
+                                                                                            onClick={() => {
+                                                                                                setCambioToApprove(sol);
+                                                                                                setShowAprobacionCambio(true);
+                                                                                            }}
+                                                                                        >
+                                                                                            <i className="bi bi-send-check"></i>
+                                                                                        </Button>
+
 
 
                                                                                         {puede(PermProy.CONTROL_CAMBIO_GEST) && (
@@ -1818,6 +1857,10 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                                                 onEdit={handleEditInforme}
                                                                 onDelete={handleDeleteInforme}
                                                                 onDownloadPDF={handleDownloadPDF}
+                                                                onSolicitarAprobacion={(informe) => {
+                                                                    setInformeToApprove(informe);
+                                                                    setShowAprobacionInforme(true);
+                                                                }}
                                                             />
                                                         </div>
                                                     </Tab.Pane>
@@ -1859,6 +1902,57 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                                         show={showDetailsModal}
                                                         onHide={() => setShowDetailsModal(false)}
                                                         encuesta={selectedEncuesta}
+                                                    />
+
+                                                    <SolicitarAprobacionModal
+                                                        show={showAprobacionInforme}
+                                                        onHide={() => {
+                                                            setShowAprobacionInforme(false);
+                                                            setInformeToApprove(null);
+                                                        }}
+                                                        proyectoId={numericId}
+                                                        moduloTipo="INFORME_AVANCE"
+                                                        referenciaId={informeToApprove?.id}
+                                                        tituloDefault={
+                                                            informeToApprove
+                                                                ? `Aprobación de Informe de Avance: ${informeToApprove.nombre_persona || ''}`
+                                                                : 'Aprobación de Informe de Avance'
+                                                        }
+                                                        snapshotData={informeToApprove}
+                                                    />
+
+                                                    <SolicitarAprobacionModal
+                                                        show={showAprobacionCambio}
+                                                        onHide={() => {
+                                                            setShowAprobacionCambio(false);
+                                                            setCambioToApprove(null);
+                                                        }}
+                                                        proyectoId={numericId}
+                                                        moduloTipo="CONTROL_CAMBIO"
+                                                        referenciaId={cambioToApprove?.id}
+                                                        tituloDefault={
+                                                            cambioToApprove
+                                                                ? `Aprobación de Control de Cambio: ${cambioToApprove.nombre_cambio || ''}`
+                                                                : 'Aprobación de Control de Cambio'
+                                                        }
+                                                        snapshotData={cambioToApprove}
+                                                    />
+
+                                                    <SolicitarAprobacionModal
+                                                        show={showAprobacionEncuesta}
+                                                        onHide={() => {
+                                                            setShowAprobacionEncuesta(false);
+                                                            setEncuestaToApprove(null);
+                                                        }}
+                                                        proyectoId={numericId}
+                                                        moduloTipo="ENCUESTA_SATISFACCION"
+                                                        referenciaId={encuestaToApprove?.id}
+                                                        tituloDefault={
+                                                            encuestaToApprove
+                                                                ? `Aprobación de Encuesta de Satisfacción: ${encuestaToApprove.nombre || ''}`
+                                                                : 'Aprobación de Encuesta de Satisfacción'
+                                                        }
+                                                        snapshotData={encuestaToApprove}
                                                     />
 
                                                     {/* Modal de Informe de Avance */}
@@ -2425,7 +2519,20 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                     />
                                 </Tab.Pane>
                                 <Tab.Pane eventKey="Crear-Interesado">
-                                    <CreateInteresados onNavigate={setActiveKey} setInteresado={setInteresado} nombreinteresado={interesado} esPrograma={esPrograma} />
+                                    <CreateInteresados
+                                        onNavigate={setActiveKey}
+                                        setInteresado={setInteresado}
+                                        nombreinteresado={interesado}
+                                        esPrograma={esPrograma}
+                                        usuariosAsignados={usuariosAsignados}
+                                    />
+                                </Tab.Pane>
+                                <Tab.Pane eventKey="horas">
+                                    <HorasPersonas
+                                        proyectoIds={esPrograma ? [] : [numericId]}
+                                        programaId={esPrograma ? numericId : null}
+                                        titulo={esPrograma ? 'Horas registradas en el programa (por proyecto)' : 'Horas registradas de los interesados'}
+                                    />
                                 </Tab.Pane>
                                 <Tab.Pane eventKey="to-do">
                                     <div className="to-do-container border rounded p-4 bg-white shadow-sm">

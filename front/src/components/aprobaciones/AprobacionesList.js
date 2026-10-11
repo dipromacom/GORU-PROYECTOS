@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { actions as aprobacionActions, selectors as aprobacionSelectors } from '../../reducers/aprobaciones';
 import VotarAprobacionModal from './VotarAprobacionModal';
 import SolicitarAprobacionModal from './SolicitarAprobacionModal';
+import { getModuloLabel, getSnapshotResumen } from './moduloLabels';
 import moment from 'moment';
 
 const AprobacionesList = ({ proyectoId, projectDetail, usuario, isAdmin }) => {
@@ -182,7 +183,10 @@ const AprobacionesList = ({ proyectoId, projectDetail, usuario, isAdmin }) => {
                                         <div>
                                             <strong>{sol.titulo}</strong>
                                             <small className="text-muted d-block">
-                                                Módulo: <span className="text-primary font-weight-bold">{sol.modulo_tipo}</span>
+                                                Módulo: <span className="text-primary font-weight-bold">{getModuloLabel(sol.modulo_tipo)}</span>
+                                                {sol.referencia_id ? (
+                                                    <span>{' • '}Referencia: #{sol.referencia_id}</span>
+                                                ) : null}
                                                 {' • '}
                                                 {moment(sol.createdAt || sol.created_at).format('DD/MM/YYYY HH:mm')}
                                                 {' • por '}{solicitanteNombre}
@@ -203,6 +207,25 @@ const AprobacionesList = ({ proyectoId, projectDetail, usuario, isAdmin }) => {
                                 {/* Body expandible */}
                                 {isExpanded && (
                                     <Card.Body className="bg-light">
+                                        {(sol.referencia_id || getSnapshotResumen(sol.snapshot_data)) && (
+                                            <div className="mb-3 p-3 bg-white border rounded d-flex align-items-start">
+                                                <i className="bi bi-bullseye fs-4 me-3 text-primary mt-1"></i>
+                                                <div className="w-100">
+                                                    <small className="text-muted font-weight-bold d-block text-uppercase">Elemento a aprobar</small>
+                                                    <div className="mt-1">
+                                                        <Badge variant="primary" className="mr-2">{getModuloLabel(sol.modulo_tipo)}</Badge>
+                                                        {sol.referencia_id && (
+                                                            <Badge variant="secondary">Referencia: #{sol.referencia_id}</Badge>
+                                                        )}
+                                                    </div>
+                                                    {getSnapshotResumen(sol.snapshot_data) && (
+                                                        <small className="text-muted d-block mt-1">
+                                                            <strong>Documento:</strong> {getSnapshotResumen(sol.snapshot_data)}
+                                                        </small>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
                                         {sol.descripcion && (
                                             <div className="mb-3 p-3 bg-white border rounded">
                                                 <small className="text-muted font-weight-bold d-block text-uppercase">Instrucciones / Descripción:</small>

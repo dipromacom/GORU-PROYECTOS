@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Modal, Button, Form, Row, Col, Badge, Alert, Spinner } from 'react-bootstrap';
 import { useDispatch, useSelector } from 'react-redux';
 import { actions as aprobacionActions, selectors as aprobacionSelectors } from '../../reducers/aprobaciones';
+import { getModuloLabel, getSnapshotResumen } from './moduloLabels';
 
 const SolicitarAprobacionModal = ({
     show,
@@ -22,15 +23,23 @@ const SolicitarAprobacionModal = ({
     const [selectedFirmantes, setSelectedFirmantes] = useState([]);
     const [formError, setFormError] = useState('');
 
+    const armarTituloDefault = () => {
+        const label = getModuloLabel(moduloTipo);
+        const resumen = getSnapshotResumen(snapshotData);
+        const base = `Aprobación de ${label}`;
+        return resumen ? `${base}: ${resumen}` : base;
+    };
+
     useEffect(() => {
         if (show && proyectoId) {
             dispatch(aprobacionActions.getCandidatos(proyectoId));
-            setTitulo(tituloDefault || `Aprobación de ${moduloTipo}`);
+            setTitulo(tituloDefault || armarTituloDefault());
             setDescripcion('');
             setSelectedFirmantes([]);
             setFormError('');
         }
-    }, [show, proyectoId, moduloTipo, tituloDefault, dispatch]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [show, proyectoId, moduloTipo, tituloDefault]);
 
     const toggleFirmante = (usuarioId) => {
         setSelectedFirmantes(prev => {
@@ -97,6 +106,29 @@ const SolicitarAprobacionModal = ({
                         <i className="bi bi-info-circle-fill fs-4 me-3"></i>
                         <div>
                             <strong>Modo Bloqueado:</strong> Al enviar a aprobación, esta sección quedará congelada en modo solo lectura hasta que todos los firmantes emitan su voto.
+                        </div>
+                    </Alert>
+
+                    <Alert variant="light" className="border d-flex align-items-start py-2">
+                        <i className="bi bi-bullseye fs-4 me-3 mt-1"></i>
+                        <div className="w-100">
+                            <div className="fw-bold mb-1">Elemento a aprobar</div>
+                            <div>
+                                <Badge variant="primary" className="mr-2">{getModuloLabel(moduloTipo)}</Badge>
+                                {referenciaId ? (
+                                    <Badge variant="secondary">Referencia: #{referenciaId}</Badge>
+                                ) : null}
+                            </div>
+                            {getSnapshotResumen(snapshotData) && (
+                                <div className="mt-1 small">
+                                    <strong>Documento:</strong> {getSnapshotResumen(snapshotData)}
+                                </div>
+                            )}
+                            {!referenciaId && !getSnapshotResumen(snapshotData) && (
+                                <div className="mt-1 small text-muted">
+                                    Solicitud general sin elemento vinculado. Especifique en el título qué desea que se apruebe.
+                                </div>
+                            )}
                         </div>
                     </Alert>
 
@@ -224,3 +256,4 @@ const SolicitarAprobacionModal = ({
 };
 
 export default SolicitarAprobacionModal;
+
