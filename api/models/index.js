@@ -50,6 +50,7 @@ const models = {
   SolicitudCambio: require('./solicitud-cambio')(db, Sequelize),
   ConfigColaboradoresProyecto: require('./config-colaboradores-proyecto')(db, Sequelize),
   ConfigSesionTimeout: require('./config-sesion-timeout')(db, Sequelize),
+  ConfigIa: require('./config-ia')(db, Sequelize),
   ChatConversacion: require('./chat-conversacion')(db, Sequelize),
   ChatMensaje: require('./chat-mensaje')(db, Sequelize),
   ChatLectura: require('./chat-lectura')(db, Sequelize),

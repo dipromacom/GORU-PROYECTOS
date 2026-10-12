@@ -7,10 +7,12 @@ export const NOVA_GPT_URL = 'https://chatgpt.com/g/g-6994b0ba071c8191abacf65b2da
 export const NOVA_DUMP_MAX_CHARS = 28000;
 
 /**
- * Abre NOVA en una ventana emergente (tamaño reducido, centrada).
- * Nombre de ventana fijo para reutilizar la misma al repetir clic.
+ * Abre una URL en una ventana emergente con el tamaño/posición estándar de GORU.
+ * @param {string} url
+ * @param {string} [windowName]
+ * @returns {Window|null}
  */
-export function openNovaPopup() {
+export function openPopupUrl(url, windowName = 'goru_asistente') {
     const w = 920;
     const h = 780;
     const left = Math.max(0, Math.round((window.screen.availWidth - w) / 2));
@@ -27,13 +29,21 @@ export function openNovaPopup() {
         'location=yes',
         'status=no',
     ].join(',');
-    const win = window.open(NOVA_GPT_URL, 'goru_nova_gpt', features);
+    const win = window.open(url, windowName, features);
     try {
         if (win) win.opener = null;
     } catch {
         /* noop */
     }
     return win;
+}
+
+/**
+ * Abre NOVA en una ventana emergente (tamaño reducido, centrada).
+ * Nombre de ventana fijo para reutilizar la misma al repetir clic.
+ */
+export function openNovaPopup() {
+    return openPopupUrl(NOVA_GPT_URL, 'goru_nova_gpt');
 }
 
 /** Instrucción para el asistente «¿Qué hacemos hoy?» — solo día actual; respuesta breve. */

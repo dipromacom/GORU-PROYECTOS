@@ -60,6 +60,8 @@ import { actions as sessionActions } from "../reducers/session";
 
 import { actions as rolProyectoActions } from "../reducers/rolProyecto";
 
+import { getConfigIaPublica } from "../api";
+
 import { actions as surveyActions, selectors as surveySelectors } from "../reducers/encuesta-satisfaccion";
 import { actions as logActions, selectors as logSelectors } from "../reducers/projectLog";
 
@@ -117,6 +119,9 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
     const [showSolicitarAprobacionModal, setShowSolicitarAprobacionModal] = useState(false);
     const [aprobacionModuloActual, setAprobacionModuloActual] = useState('CONSTITUCION');
 
+    // Punto 15: configuración global de IA (habilitada/deshabilitada + popup configurable).
+    const [iaConfig, setIaConfig] = useState({ ia_habilitada: true, popup_nombre: '', popup_url: '' });
+
     const puede = useCallback(
         (clave) => proyectoPuede(userProjectPermisos, clave),
         [userProjectPermisos]
@@ -137,6 +142,26 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
     ]
 
     const numericId = parseInt(routeParams.id, 10);
+
+    // Punto 15: cargar configuración global de IA (solo lectura para cualquier usuario).
+    useEffect(() => {
+        let activo = true;
+        getConfigIaPublica()
+            .then((res) => {
+                if (activo && res.data && res.data.success && res.data.data) {
+                    setIaConfig({
+                        ia_habilitada: res.data.data.ia_habilitada !== false,
+                        popup_nombre: res.data.data.popup_nombre || '',
+                        popup_url: res.data.data.popup_url || '',
+                    });
+                }
+            })
+            .catch(() => { /* si falla, se usa el valor por defecto (habilitada) */ });
+        return () => { activo = false; };
+    }, []);
+
+    // Punto 1 + 15: el asistente solo se muestra en planes pagados y si la IA está habilitada globalmente.
+    const mostrarAsistenteIA = iaConfig.ia_habilitada !== false && !isPersonalOnlyPlanUser(usuario);
 
     useEffect(() => {
         return () => {
@@ -1353,8 +1378,13 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                         />
                                     </Form.Group>
 
-                                    {!(planificado || ejecutado || cerrado) && (
-                                        <GoruQueHacemosHoyPanel {...goruHoyPanelProps} compact />
+                                    {mostrarAsistenteIA && !(planificado || ejecutado || cerrado) && (
+                                        <GoruQueHacemosHoyPanel
+                                            {...goruHoyPanelProps}
+                                            popupUrl={iaConfig.popup_url}
+                                            popupNombre={iaConfig.popup_nombre}
+                                            compact
+                                        />
                                     )}
 
                                     {!esPrograma && (
@@ -1377,7 +1407,13 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                     {(planificado || ejecutado || cerrado) && (
                                         <div className="summary-section mt-5">
                                             <hr className="mb-4" />
-                                            <GoruQueHacemosHoyPanel {...goruHoyPanelProps} />
+                                            {mostrarAsistenteIA && (
+                                                <GoruQueHacemosHoyPanel
+                                                    {...goruHoyPanelProps}
+                                                    popupUrl={iaConfig.popup_url}
+                                                    popupNombre={iaConfig.popup_nombre}
+                                                />
+                                            )}
                                             <Tab.Container activeKey={activeTabSummary} onSelect={(k) => setActiveTabSummary(k)}>
                                                 <Nav variant="tabs" className="justify-content-start mb-4 custom-tabs-style">
                                                     {((!esActividad && !esProyectoEquipoAgil) || (esActividad && (tipoProyecto?.toString() === TIPO_PROYECTO_PREDICTIVO || tipoProyecto?.toString() === TIPO_PROYECTO_HIBRIDO))) && (ejecutado || cerrado) && (

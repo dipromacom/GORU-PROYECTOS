@@ -72,6 +72,23 @@ const generateToken = async (req, res) => {
     let actionType = 'USER_LOGIN_EMAIL';
     let usuario = await UsuarioUtils.getUsuarioByEmail(email);
 
+    // Punto 23 + suspensión: bloqueo de acceso por estado o habilitación temporal vencida.
+    if (usuario) {
+      if (usuario.eliminado || usuario.suspendido) {
+        return res.status(403).json({
+          success: false,
+          message: 'Su cuenta está suspendida. Contacte al administrador de la plataforma.',
+        });
+      }
+      if (UsuarioUtils.esUsuarioVencido(usuario)) {
+        await usuario.update({ suspendido: true, fecha_suspension: new Date() });
+        return res.status(403).json({
+          success: false,
+          message: 'Su habilitación temporal expiró. Contacte al administrador de la plataforma.',
+        });
+      }
+    }
+
     if (!usuario) {
       if (!awsId) {
         return res.status(403).json({ success: false, message: "No tiene permisos para realizar esta operación" });

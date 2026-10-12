@@ -4,6 +4,7 @@ const EmpresaUtils = require('../utils/empresa-utils');
 const { assertSuperAdmin } = require('../utils/super-admin-utils');
 const ColabConfigUtils = require('../utils/config-colaboradores-proyecto-utils');
 const SesionTimeoutUtils = require('../utils/sesion-timeout-utils');
+const ConfigIaUtils = require('../utils/config-ia-utils');
 
 const toPlainUsuario = (instance) => {
     if (!instance) return null;
@@ -15,6 +16,12 @@ const toPlainUsuario = (instance) => {
 const listUsuarios = async (req, res) => {
     try {
         if (!(await assertSuperAdmin(req, res))) return;
+        // Punto 23: bloqueo automático de usuarios con habilitación temporal vencida.
+        try {
+            await UsuarioUtils.bloquearUsuariosVencidos();
+        } catch (e) {
+            // No bloquear la consulta si el barrido falla.
+        }
         const { limit, offset, q } = req.query;
         const data = await UsuarioUtils.listUsuariosForAdmin({ limit, offset, q });
         return res.status(200).json({ success: true, data });
@@ -238,10 +245,81 @@ const deleteEmpresa = async (req, res) => {
     }
 };
 
+const patchUsuarioFechaLimite = async (req, res) => {
+    try {
+        if (!(await assertSuperAdmin(req, res))) return;
+        const { id } = req.params;
+        const { fechaLimite } = req.body || {};
+        const uid = parseInt(id, 10);
+        if (Number.isNaN(uid)) {
+            return res.status(400).json({ success: false, message: 'ID de usuario inválido.' });
+        }
+
+        // null / '' / 'indefinido' => sin fecha (nunca se bloquea).
+        const esIndefinido =
+            fechaLimite === null
+            || fechaLimite === undefined
+            || fechaLimite === ''
+            || String(fechaLimite).toLowerCase() === 'indefinido';
+
+        const actualizado = await UsuarioUtils.setFechaLimiteLicenciaForUsuarioId(
+            uid,
+            esIndefinido ? null : fechaLimite
+        );
+        if (actualizado && actualizado.clave !== undefined) delete actualizado.clave;
+        return res.status(200).json({ success: true, data: actualizado });
+    } catch (error) {
+        const status = error.statusCode >= 400 && error.statusCode < 600 ? error.statusCode : 500;
+        return res.status(status).json({ success: false, message: error.message });
+    }
+};
+
+const getConfigIa = async (req, res) => {
+    try {
+        if (!(await assertSuperAdmin(req, res))) return;
+        const data = await ConfigIaUtils.getConfigPlain();
+        return res.status(200).json({ success: true, data });
+    } catch (error) {
+        const status = error.statusCode >= 400 && error.statusCode < 600 ? error.statusCode : 500;
+        return res.status(status).json({ success: false, message: error.message });
+    }
+};
+
+const putConfigIa = async (req, res) => {
+    try {
+        if (!(await assertSuperAdmin(req, res))) return;
+        const payload = req.userPayload || {};
+        const uid = payload.id != null ? parseInt(payload.id, 10) : null;
+        const data = await ConfigIaUtils.updateConfig(
+            req.body || {},
+            Number.isFinite(uid) ? uid : null
+        );
+        return res.status(200).json({ success: true, data });
+    } catch (error) {
+        const status = error.statusCode >= 400 && error.statusCode < 600 ? error.statusCode : 500;
+        return res.status(status).json({ success: false, message: error.message });
+    }
+};
+
+/**
+ * Configuración pública de IA para cualquier usuario autenticado (solo lectura).
+ * Permite al frontend saber si el asistente está habilitado y qué popup abrir.
+ */
+const getConfigIaPublica = async (req, res) => {
+    try {
+        const data = await ConfigIaUtils.getConfigPublica();
+        return res.status(200).json({ success: true, data });
+    } catch (error) {
+        const status = error.statusCode >= 400 && error.statusCode < 600 ? error.statusCode : 500;
+        return res.status(status).json({ success: false, message: error.message });
+    }
+};
+
 module.exports = {
     listUsuarios,
     patchUsuarioTipoLicencia,
     patchUsuarioEmpresa,
+    patchUsuarioFechaLimite,
     deleteUsuario,
     createEmpresa,
     updateEmpresa,
@@ -250,4 +328,7 @@ module.exports = {
     putColaboradoresProyectoConfig,
     getSesionTimeoutConfig,
     putSesionTimeoutConfig,
+    getConfigIa,
+    putConfigIa,
+    getConfigIaPublica,
 };

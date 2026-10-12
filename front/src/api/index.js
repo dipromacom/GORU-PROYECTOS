@@ -288,6 +288,8 @@ export const patchAdminUsuarioTipoLicencia = (usuarioId, tipoLicenciaId) =>
   apiWithToken.patch(`/admin/usuarios/${usuarioId}/tipo-licencia`, { tipoLicenciaId });
 export const patchAdminUsuarioEmpresa = (usuarioId, empresaId) =>
   apiWithToken.patch(`/admin/usuarios/${usuarioId}/empresa`, { empresaId });
+export const patchAdminUsuarioFechaLimite = (usuarioId, fechaLimite) =>
+  apiWithToken.patch(`/admin/usuarios/${usuarioId}/fecha-limite`, { fechaLimite });
 export const deleteAdminUsuario = (usuarioId) =>
   apiWithToken.delete(`/admin/usuarios/${usuarioId}`);
 export const postAdminEmpresa = (payload) => apiWithToken.post('/admin/empresas', payload);
@@ -302,6 +304,11 @@ export const getAdminSesionTimeoutConfig = () =>
   apiWithToken.get('/admin/sesion-timeout-config');
 export const putAdminSesionTimeoutConfig = (payload) =>
   apiWithToken.put('/admin/sesion-timeout-config', payload);
+
+// --- CONFIGURACIÓN GLOBAL DE IA (Punto 15) ---
+export const getConfigIaPublica = () => apiWithToken.get('/config-ia');
+export const getAdminConfigIa = () => apiWithToken.get('/admin/config-ia');
+export const putAdminConfigIa = (payload) => apiWithToken.put('/admin/config-ia', payload);
 export const getColaboradoresMaxConfig = () => apiWithToken.get('/proyecto/config/colaboradores-max');
 export const postInvitacionCorreoExterno = (proyectoId, payload) =>
   apiWithToken.post(`/proyecto/${proyectoId}/invitacion-correo-externo`, payload);

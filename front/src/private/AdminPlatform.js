@@ -18,6 +18,7 @@ import {
     getAdminMadurezDireccionList,
     patchAdminUsuarioTipoLicencia,
     patchAdminUsuarioEmpresa,
+    patchAdminUsuarioFechaLimite,
     deleteAdminUsuario,
     postAdminEmpresa,
     putAdminEmpresa,
@@ -28,6 +29,8 @@ import {
     putAdminColaboradoresProyectoConfig,
     getAdminSesionTimeoutConfig,
     putAdminSesionTimeoutConfig,
+    getAdminConfigIa,
+    putAdminConfigIa,
 } from '../api';
 import { selectors as sessionSelectors } from '../reducers/session';
 import MadurezAdminDetalleModal from '../components/madurezDireccion/MadurezAdminDetalleModal';
@@ -73,6 +76,16 @@ function AdminPlatform({ user }) {
     const [loadingTimeout, setLoadingTimeout] = useState(false);
     const [savingTimeout, setSavingTimeout] = useState(false);
     const [timeoutLastUpdate, setTimeoutLastUpdate] = useState(null);
+
+    // --- Asistente de IA (Punto 15) ---
+    const [iaCfg, setIaCfg] = useState(null);
+    const [iaDraft, setIaDraft] = useState({
+        ia_habilitada: true,
+        popup_nombre: '',
+        popup_url: '',
+    });
+    const [loadingIa, setLoadingIa] = useState(false);
+    const [savingIa, setSavingIa] = useState(false);
 
     const [draft, setDraft] = useState({});
     const [activeTab, setActiveTab] = useState('plataforma');
@@ -128,6 +141,8 @@ function AdminPlatform({ user }) {
                     d[u.id] = {
                         tipoLicenciaId: u.tipo_licencia != null ? String(u.tipo_licencia) : '',
                         empresaId: u.empresa != null ? String(u.empresa) : '',
+                        fechaLimite: u.fecha_limite_licencia ? String(u.fecha_limite_licencia).slice(0, 10) : '',
+                        indefinido: !u.fecha_limite_licencia,
                     };
                 });
                 setDraft(d);
@@ -227,6 +242,62 @@ function AdminPlatform({ user }) {
         }
     };
 
+    // --- Cargar / guardar configuración de IA (Punto 15) ---
+    const loadIaConfig = useCallback(async () => {
+        if (!user || !user.es_super_admin) return;
+        setLoadingIa(true);
+        try {
+            const res = await getAdminConfigIa();
+            if (res.data.success && res.data.data) {
+                const d = res.data.data;
+                setIaCfg(d);
+                setIaDraft({
+                    ia_habilitada: d.ia_habilitada !== false,
+                    popup_nombre: d.popup_nombre || '',
+                    popup_url: d.popup_url || '',
+                });
+            }
+        } catch (e) {
+            toast.error(
+                e.response && e.response.data && e.response.data.message ? e.response.data.message : e.message
+            );
+        } finally {
+            setLoadingIa(false);
+        }
+    }, [user]);
+
+    useEffect(() => {
+        if (!user || !user.es_super_admin) return;
+        loadIaConfig();
+    }, [user, loadIaConfig]);
+
+    const handleGuardarIaConfig = async (e) => {
+        e.preventDefault();
+        const url = (iaDraft.popup_url || '').trim();
+        if (url && !/^https?:\/\//i.test(url)) {
+            toast.warn('La URL del asistente debe comenzar con http:// o https://.');
+            return;
+        }
+        setSavingIa(true);
+        try {
+            const res = await putAdminConfigIa({
+                ia_habilitada: iaDraft.ia_habilitada,
+                popup_nombre: (iaDraft.popup_nombre || '').trim(),
+                popup_url: url,
+            });
+            if (res.data.success) {
+                toast.success('Configuración de IA actualizada.');
+                await loadIaConfig();
+            }
+        } catch (er) {
+            toast.error(
+                er.response && er.response.data && er.response.data.message ? er.response.data.message : er.message
+            );
+        } finally {
+            setSavingIa(false);
+        }
+    };
+
     useEffect(() => {
         if (!user || !user.es_super_admin) return;
         loadColabConfig();
@@ -316,12 +387,14 @@ function AdminPlatform({ user }) {
     const defaultsFromUser = (u) => ({
         tipoLicenciaId: u.tipo_licencia != null ? String(u.tipo_licencia) : '',
         empresaId: u.empresa != null ? String(u.empresa) : '',
+        fechaLimite: u.fecha_limite_licencia ? String(u.fecha_limite_licencia).slice(0, 10) : '',
+        indefinido: !u.fecha_limite_licencia,
     });
 
     const updateDraft = (uid, field, value) => {
         setDraft((prev) => {
             const u = usuarios.find((x) => x.id === uid);
-            const current = prev[uid] || (u ? defaultsFromUser(u) : { tipoLicenciaId: '', empresaId: '' });
+            const current = prev[uid] || (u ? defaultsFromUser(u) : { tipoLicenciaId: '', empresaId: '', fechaLimite: '', indefinido: true });
             return { ...prev, [uid]: { ...current, [field]: value } };
         });
     };
@@ -333,15 +406,20 @@ function AdminPlatform({ user }) {
 
     const handleGuardarUsuario = async (uid) => {
         const u = usuarios.find((x) => x.id === uid);
-        const row = u ? rowFor(u) : { tipoLicenciaId: '', empresaId: '' };
+        const row = u ? rowFor(u) : { tipoLicenciaId: '', empresaId: '', fechaLimite: '', indefinido: true };
         if (!row.tipoLicenciaId) {
             toast.warn('Seleccione un tipo de licencia.');
+            return;
+        }
+        if (!row.indefinido && !row.fechaLimite) {
+            toast.warn('Indique una fecha de habilitación o marque "Indefinido".');
             return;
         }
         setSavingUserId(uid);
         try {
             await patchAdminUsuarioTipoLicencia(uid, parseInt(row.tipoLicenciaId, 10));
             await patchAdminUsuarioEmpresa(uid, row.empresaId === '' ? null : parseInt(row.empresaId, 10));
+            await patchAdminUsuarioFechaLimite(uid, row.indefinido ? null : (row.fechaLimite || null));
             toast.success('Usuario actualizado.');
             await loadUsuarios();
         } catch (e) {
@@ -535,6 +613,87 @@ function AdminPlatform({ user }) {
                                                 <p className="small text-muted mt-3 mb-0">
                                                     Última actualización:{' '}
                                                     {new Date(timeoutLastUpdate).toLocaleString('es-ES')}
+                                                </p>
+                                            )}
+                                        </Form>
+                                    )}
+                                </Card.Body>
+                            </Card>
+
+                            <Card className="mb-4 shadow-sm border-0">
+                                <Card.Body className="px-3 px-md-4 py-4">
+                                    <Card.Title className="blue h5 mb-3">
+                                        <i className="bi bi-robot me-2" />
+                                        Asistente de IA
+                                    </Card.Title>
+                                    <p className="text-muted small mb-4">
+                                        Habilite o deshabilite el asistente de IA para toda la plataforma y defina el
+                                        popup externo que abre (por ejemplo, un asistente propio en lugar de NOVA).
+                                        Si la IA está deshabilitada, el panel «¿Qué hacemos hoy?» no se muestra a los usuarios.
+                                    </p>
+                                    {loadingIa ? (
+                                        <p className="mb-0">Cargando configuración…</p>
+                                    ) : (
+                                        <Form onSubmit={handleGuardarIaConfig}>
+                                            <Row className="g-3 align-items-end">
+                                                <Col xs={12} md={4}>
+                                                    <Form.Group className="mb-0">
+                                                        <Form.Check
+                                                            type="switch"
+                                                            id="ia-habilitada"
+                                                            label="Asistente de IA habilitado"
+                                                            checked={iaDraft.ia_habilitada}
+                                                            onChange={(ev) =>
+                                                                setIaDraft((p) => ({ ...p, ia_habilitada: ev.target.checked }))
+                                                            }
+                                                        />
+                                                        <Form.Text className="text-muted">
+                                                            Aplica a toda la plataforma.
+                                                        </Form.Text>
+                                                    </Form.Group>
+                                                </Col>
+                                                <Col xs={12} md={4}>
+                                                    <Form.Group className="mb-0">
+                                                        <Form.Label>Nombre del asistente</Form.Label>
+                                                        <Form.Control
+                                                            value={iaDraft.popup_nombre}
+                                                            onChange={(ev) =>
+                                                                setIaDraft((p) => ({ ...p, popup_nombre: ev.target.value }))
+                                                            }
+                                                            placeholder="Ej. ESPRO, Asistente IA"
+                                                        />
+                                                    </Form.Group>
+                                                </Col>
+                                                <Col xs={12} md={4}>
+                                                    <Form.Group className="mb-0">
+                                                        <Form.Label>URL del popup</Form.Label>
+                                                        <Form.Control
+                                                            value={iaDraft.popup_url}
+                                                            onChange={(ev) =>
+                                                                setIaDraft((p) => ({ ...p, popup_url: ev.target.value }))
+                                                            }
+                                                            placeholder="https://..."
+                                                        />
+                                                        <Form.Text className="text-muted">
+                                                            Debe comenzar con http:// o https://.
+                                                        </Form.Text>
+                                                    </Form.Group>
+                                                </Col>
+                                                <Col xs={12} className="d-flex justify-content-start">
+                                                    <Button
+                                                        type="submit"
+                                                        variant="primary"
+                                                        disabled={savingIa || loadingIa}
+                                                    >
+                                                        <i className="bi bi-save me-2" />
+                                                        Guardar configuración de IA
+                                                    </Button>
+                                                </Col>
+                                            </Row>
+                                            {iaCfg && iaCfg.fecha_actualizacion && (
+                                                <p className="small text-muted mt-3 mb-0">
+                                                    Última actualización:{' '}
+                                                    {new Date(iaCfg.fecha_actualizacion).toLocaleString('es-ES')}
                                                 </p>
                                             )}
                                         </Form>
@@ -759,6 +918,7 @@ function AdminPlatform({ user }) {
                                                             <th>Super admin</th>
                                                             <th>Tipo licencia</th>
                                                             <th>Empresa</th>
+                                                            <th>Habilitación hasta</th>
                                                             <th> </th>
                                                         </tr>
                                                     </thead>
@@ -801,6 +961,31 @@ function AdminPlatform({ user }) {
                                                                                 </option>
                                                                             ))}
                                                                         </Form.Control>
+                                                                    </td>
+                                                                    <td style={{ minWidth: 210 }}>
+                                                                        <Form.Control
+                                                                            type="date"
+                                                                            size="sm"
+                                                                            disabled={row.indefinido}
+                                                                            value={row.fechaLimite}
+                                                                            onChange={(ev) => updateDraft(u.id, 'fechaLimite', ev.target.value)}
+                                                                        />
+                                                                        <Form.Check
+                                                                            type="checkbox"
+                                                                            id={`indef-${u.id}`}
+                                                                            className="mt-1"
+                                                                            label="Indefinido"
+                                                                            checked={row.indefinido}
+                                                                            onChange={(ev) => updateDraft(u.id, 'indefinido', ev.target.checked)}
+                                                                        />
+                                                                        {u.fecha_limite_licencia && (() => {
+                                                                            const vencido = new Date(u.fecha_limite_licencia).getTime() < Date.now();
+                                                                            return (
+                                                                                <span className={`badge ${vencido ? 'bg-danger' : 'bg-success'}`}>
+                                                                                    {vencido ? 'Vencido' : 'Activo'}
+                                                                                </span>
+                                                                            );
+                                                                        })()}
                                                                     </td>
                                                                     <td className="text-nowrap">
                                                                         <Button

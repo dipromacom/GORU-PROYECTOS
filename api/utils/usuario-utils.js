@@ -300,7 +300,7 @@ const listUsuariosForAdmin = async ({ limit, offset, q }) => {
     where,
     limit: lim,
     offset: off,
-    attributes: ['id', 'username', 'tipo_licencia', 'empresa', 'es_super_admin', 'fecha_creacion'],
+    attributes: ['id', 'username', 'tipo_licencia', 'empresa', 'es_super_admin', 'fecha_creacion', 'fecha_limite_licencia'],
     include: [
       { model: TipoLicencia, as: 'TipoLicencia', attributes: ['id', 'nombre'], required: false },
       { model: Empresa, as: 'Empresa', attributes: ['id', 'nombre'], required: false },
@@ -308,6 +308,71 @@ const listUsuariosForAdmin = async ({ limit, offset, q }) => {
     order: [['id', 'DESC']],
   });
   return { total: count, limit: lim, offset: off, rows };
+};
+
+/**
+ * Indica si un usuario tiene su habilitación temporal vencida (Punto 23).
+ * @param {object|null|undefined} usuario
+ * @returns {boolean}
+ */
+const esUsuarioVencido = (usuario) => {
+  if (!usuario || !usuario.fecha_limite_licencia) return false;
+  const limite = new Date(usuario.fecha_limite_licencia).getTime();
+  if (Number.isNaN(limite)) return false;
+  return limite < Date.now();
+};
+
+/**
+ * Asigna (o limpia con null) la fecha límite de habilitación de un usuario.
+ * @param {number} userId
+ * @param {Date|string|null} fecha null = "indefinido"
+ */
+const setFechaLimiteLicenciaForUsuarioId = async (userId, fecha) => {
+  const usuario = await Usuario.findByPk(userId);
+  if (!usuario) {
+    throw new Error(`Usuario con ID ${userId} no encontrado.`);
+  }
+
+  let fechaFinal = null;
+  if (fecha !== null && fecha !== undefined && String(fecha).trim() !== '') {
+    const d = new Date(fecha);
+    if (Number.isNaN(d.getTime())) {
+      const err = new Error('La fecha límite de habilitación no es válida.');
+      err.statusCode = 400;
+      throw err;
+    }
+    // Vencimiento al final del día indicado para no bloquear antes de tiempo.
+    fechaFinal = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 23, 59, 59, 999));
+  }
+
+  await usuario.update({
+    fecha_limite_licencia: fechaFinal,
+    // Si se asigna una fecha futura, reactivar (quitar bloqueo) si estaba vencido por esta causa.
+    ...(fechaFinal && fechaFinal.getTime() > Date.now() && usuario.suspendido ? { suspendido: false, fecha_suspension: null } : {}),
+  });
+
+  return usuario.get ? usuario.get({ plain: true }) : usuario;
+};
+
+/**
+ * Bloqueo automático (Punto 23): suspende a todos los usuarios no super admin
+ * cuya fecha límite de habilitación ya pasó.
+ * @returns {Promise<number>} cantidad de usuarios bloqueados
+ */
+const bloquearUsuariosVencidos = async () => {
+  const ahora = new Date();
+  const [afectados] = await Usuario.update(
+    { suspendido: true, fecha_suspension: ahora },
+    {
+      where: {
+        suspendido: false,
+        eliminado: false,
+        es_super_admin: false,
+        fecha_limite_licencia: { [Op.lt]: ahora },
+      },
+    }
+  );
+  return afectados;
 };
 
 const updatePassword = async (usuario, password) => {
@@ -477,4 +542,7 @@ module.exports = {
   updateUsuarioRol,
   updateUsuarioEmpresa,
   getUsuariosByEmpresaId,
+  esUsuarioVencido,
+  setFechaLimiteLicenciaForUsuarioId,
+  bloquearUsuariosVencidos,
 };
