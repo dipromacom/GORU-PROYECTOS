@@ -6,6 +6,7 @@ const {
     TipoProyecto, Empresa, SolicitudCambio,
 } = require('../models/index');
 const { saveLog } = require('./log-service');
+const { normalizarLecciones } = require('./leccion-aprendida-utils');
 
 // Includes reutilizables (mismo patrón que proyecto-utils)
 const DEFAULT_PROYECTO_INCLUDES = [
@@ -284,7 +285,7 @@ const getResumenAgregadoPrograma = async (programaId) => {
             nombre: programa.nombre,
             estado: programa.estado,
             beneficios: parseJSON(programa.beneficios),
-            lecciones_aprendidas: parseJSON(programa.lecciones_aprendidas),
+            lecciones_aprendidas: normalizarLecciones(programa.lecciones_aprendidas),
         },
         proyectos: [],
         totales: {
@@ -317,7 +318,7 @@ const getResumenAgregadoPrograma = async (programaId) => {
         const calidad = parseJSON(p.calidad_metricas);
         const riesgos = parseJSON(p.riesgos);
         const beneficios = parseJSON(p.beneficios);
-        const lecciones = parseJSON(p.lecciones_aprendidas);
+        const lecciones = normalizarLecciones(p.lecciones_aprendidas);
 
         // Contar entregables y completados (asumimos que tienen campo completado o progreso)
         const totalEntregables = alcance.length;
@@ -424,7 +425,7 @@ const getResumenAgregadoPrograma = async (programaId) => {
             calidad: { total: totalMetricas, cumplidas, porcentaje: totalMetricas > 0 ? Math.round((cumplidas / totalMetricas) * 100) : 0 },
             riesgos: { total: totalRiesgos, altos, medios, bajos, cerrados },
             beneficios: { total: totalBeneficios, alcanzados, enProgreso: enProgresoBen, noAlcanzados },
-            leccionesAprendidas: { total: lecciones.length },
+            leccionesAprendidas: { total: lecciones.length, items: lecciones },
             controlCambios,
         });
     }

@@ -9,6 +9,7 @@ const logController = require('../controllers/log-controller');
 const informeAvanceController = require('../controllers/informe-avance');
 const solicitudCambioController = require('../controllers/solicitud-cambio');
 const ProgramaController = require('../controllers/programa');
+const LeccionController = require('../controllers/leccion-aprendida');
 const interesadoController = require('../controllers/interesado');
 const ScrumController = require('../controllers/scrum');
 const aprobacionController = require('../controllers/aprobacion');
@@ -163,6 +164,12 @@ router.get('/proyecto/:id/programa/disponibles', ProgramaController.getProyectos
 router.get('/proyecto/:id/programa/resumen-agregado', ProgramaController.getResumenAgregadoPrograma);
 router.post('/proyecto/:id/programa/asignar', ProgramaController.asignarProyecto);
 router.delete('/proyecto/:proyectoId/programa', ProgramaController.desasignarProyecto);
+
+// Lecciones Aprendidas (Punto 14)
+router.get('/proyecto/:id/lecciones', LeccionController.getLecciones);
+router.post('/proyecto/:id/lecciones', LeccionController.crearLeccion);
+router.put('/proyecto/:id/lecciones/:leccionId', LeccionController.actualizarLeccion);
+router.delete('/proyecto/:id/lecciones/:leccionId', LeccionController.eliminarLeccion);
 
 // Flujo de Aprobaciones
 router.get('/proyecto/:proyectoId/aprobaciones/candidatos', SecurityUtils.validateToken(aprobacionController.getCandidatos));

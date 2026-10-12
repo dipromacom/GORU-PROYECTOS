@@ -4,9 +4,31 @@ const db = require('../models');
 
 const { Usuario } = db;
 
+/**
+ * Resuelve el redirect_uri de OAuth de Google.
+ *
+ * El error `redirect_uri_mismatch` se produce cuando esta URI no coincide
+ * EXACTAMENTE con la registrada en Google Cloud Console. Detrás de un proxy
+ * (EC2/nginx) el host/protocolo derivados de la request suelen ser incorrectos,
+ * por eso se prioriza la configuración explícita:
+ *
+ *   1. GOOGLE_REDIRECT_URI (variable dedicada, máxima prioridad).
+ *   2. REACT_APP_API_URL / API_PUBLIC_URL + '/api/auth/google/callback'
+ *      (URL pública del API ya usada en el resto del proyecto).
+ *   3. Derivada de la request, respetando cabeceras de proxy.
+ */
 const getRedirectUri = (req) => {
-    const host = req.get('host');
-    const protocol = req.protocol === 'https' || req.get('x-forwarded-proto') === 'https' ? 'https' : 'http';
+    const explicit = (process.env.GOOGLE_REDIRECT_URI || '').trim();
+    if (explicit) return explicit.replace(/\/$/, '');
+
+    const apiBase = (process.env.API_PUBLIC_URL || process.env.REACT_APP_API_URL || '')
+        .trim()
+        .replace(/\/$/, '');
+    if (apiBase) return `${apiBase}/api/auth/google/callback`;
+
+    const protoHeader = (req.get('x-forwarded-proto') || '').split(',')[0].trim();
+    const protocol = protoHeader || req.protocol || 'http';
+    const host = req.get('x-forwarded-host') || req.get('host');
     return `${protocol}://${host}/api/auth/google/callback`;
 };
 
@@ -22,6 +44,7 @@ const connectGoogle = async (req, res) => {
         const decoded = SecurityUtils.decodeToken(`Bearer ${token}`);
         const state = JSON.stringify({ userId: decoded.id });
         const redirectUri = getRedirectUri(req);
+        console.info(`[Google OAuth] redirect_uri utilizado: ${redirectUri}`);
         const authUrl = GoogleDriveService.getAuthUrl(redirectUri, state);
         return res.redirect(authUrl);
     } catch (e) {
@@ -31,6 +54,7 @@ const connectGoogle = async (req, res) => {
 };
 
 const googleCallback = async (req, res) => {
+    const redirectUri = getRedirectUri(req);
     try {
         const { code, state, error } = req.query;
         if (error) {
@@ -41,7 +65,6 @@ const googleCallback = async (req, res) => {
         }
 
         const { userId } = JSON.parse(state);
-        const redirectUri = getRedirectUri(req);
         const tokens = await GoogleDriveService.getTokensFromCode(code, redirectUri);
 
         if (!tokens.refresh_token) {
@@ -83,6 +106,21 @@ const googleCallback = async (req, res) => {
         `);
     } catch (e) {
         console.error('Error en googleCallback:', e);
+        const esMismatch = /redirect_uri_mismatch/i.test(e.message || '');
+        if (esMismatch) {
+            const uriSeguro = String(redirectUri).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return res.status(400).send(`
+                <!DOCTYPE html>
+                <html><head><title>Error de configuración de Google Drive</title></head>
+                <body style="font-family: sans-serif; text-align: center; padding-top: 50px;">
+                    <h2>No se pudo conectar Google Drive</h2>
+                    <p>La URI de redirección no coincide con la registrada en Google Cloud Console.</p>
+                    <p>URI usada: <code>${uriSeguro}</code></p>
+                    <p>Agregue esta URI exacta en las credenciales OAuth (Google Cloud Console → Credenciales → URI de redireccionamiento autorizados) o configure la variable de entorno <code>GOOGLE_REDIRECT_URI</code>.</p>
+                    <p>Luego puede cerrar esta ventana y volver a intentar.</p>
+                </body></html>
+            `);
+        }
         return res.status(500).send(`Error al vincular cuenta de Google Drive: ${e.message}`);
     }
 };

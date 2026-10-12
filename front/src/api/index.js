@@ -513,6 +513,12 @@ export const getResumenAgregadoPrograma = (programaId) => apiWithToken.get(`/pro
 export const asignarProyectoAPrograma = (programaId, proyectoId) => apiWithToken.post(`/proyecto/${programaId}/programa/asignar`, { proyectoId });
 export const desasignarProyectoDePrograma = (proyectoId) => apiWithToken.delete(`/proyecto/${proyectoId}/programa`);
 
+// --- LECCIONES APRENDIDAS (Punto 14) ---
+export const getLeccionesProyecto = (proyectoId) => apiWithToken.get(`/proyecto/${proyectoId}/lecciones`);
+export const postLeccionProyecto = (proyectoId, payload) => apiWithToken.post(`/proyecto/${proyectoId}/lecciones`, payload);
+export const putLeccionProyecto = (proyectoId, leccionId, payload) => apiWithToken.put(`/proyecto/${proyectoId}/lecciones/${leccionId}`, payload);
+export const deleteLeccionProyecto = (proyectoId, leccionId) => apiWithToken.delete(`/proyecto/${proyectoId}/lecciones/${leccionId}`);
+
 
 // --- GOOGLE DRIVE AUTH ---
 export const getGoogleAuthStatus = () => apiWithToken.get('/auth/google/status');

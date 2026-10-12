@@ -13,7 +13,7 @@ import { selectors as batchSelectors } from "../reducers/batch";
 import Nav from 'react-bootstrap/Nav';
 import Tab from 'react-bootstrap/Tab';
 import { onError } from "../libs/errorLib";
-import { useParams } from 'react-router-dom'
+import { useParams, useLocation } from 'react-router-dom'
 import regexValidator from "../libs/regexValidator";
 import moment from "moment";
 
@@ -42,8 +42,8 @@ import InputCostosList from "../components/inputList/InputCostosList";
 import InputCalidadList from "../components/inputList/InputCalidadList";
 //beneficios solo para programa
 import InputBeneficiosList from "../components/inputList/InputBeneficiosList";
-//lecciones aprendidas solo cuando esta cerrado
-import LeccionesAprendidas from "../components/leccionesAprendidas/LeccionesAprendidas"
+//lecciones aprendidas disponibles durante todo el ciclo de vida del proyecto (Punto 14)
+import LeccionesAprendidas, { formatLeccionesTexto } from "../components/leccionesAprendidas/LeccionesAprendidas"
 
 //gantt
 import GanttChart from "../components/GanttChart/GanttChart";
@@ -100,6 +100,7 @@ import GoruQueHacemosHoyPanel from "../components/goruAssistant/GoruQueHacemosHo
 
 function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, batchFrom, batchLoading, todo, showNotification, tipoProyectoList, analysisData, respuestaAnalisisAmbiental, setInteresado, interesado, debeVerEncuesta, listaEncuestas, estadisticas, encuestaActual, logs, logsLoading, informeAvance, listaInformes, informeLoading, listaSolicitudes, programasLista, membershipNavMode, userProjectPermisos, isLoadingUserRol, resumenAgregadoPrograma, usuariosAsignados, bloqueosPorModulo }) {
     const routeParams = useParams();
+    const location = useLocation();
     const [activeKey, setActiveKey] = useState('general');
     // const [interesado, setInteresado] = useState([]);
     const [taskFilter, setTaskFilter] = useState("");
@@ -162,6 +163,15 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
 
     // Punto 1 + 15: el asistente solo se muestra en planes pagados y si la IA está habilitada globalmente.
     const mostrarAsistenteIA = iaConfig.ia_habilitada !== false && !isPersonalOnlyPlanUser(usuario);
+
+    // Punto 14: permite abrir una pestaña concreta vía ?tab= (p. ej. al cerrar el proyecto → lecciones).
+    const tabDesdeUrl = (search = '') => {
+        try {
+            return new URLSearchParams(search).get('tab');
+        } catch (e) {
+            return null;
+        }
+    };
 
     useEffect(() => {
         return () => {
@@ -320,7 +330,7 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
     useEffect(() => {
         if (routeParams.id) {
             clearConstitutionFields(); // limpia primero
-            setActiveKey('general');
+            setActiveKey(tabDesdeUrl(location.search) || 'general');
             dispatch(projectActions.getProjectDetailRequest(routeParams.id)); // luego pide los nuevos
         }
     }, [routeParams.id, dispatch]);
@@ -581,6 +591,12 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
 
     const formatCurrency = (value) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
 
+    // Punto 14: texto plano de lecciones para informes / volcado de IA.
+    const leccionesAprendidasTexto = useMemo(
+        () => formatLeccionesTexto(leccionesAprendidas),
+        [leccionesAprendidas]
+    );
+
     const handleDownloadPDF = async (informe) => {
         try {
             const blob = await pdf(
@@ -592,7 +608,7 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                     estadisticas={estadisticas}
                     logs={logs}
                     riesgosList={riesgos}
-                    leccionesAprendidas={leccionesAprendidas}
+                    leccionesAprendidas={leccionesAprendidasTexto}
 
                     listaSolicitudes={listaSolicitudes || []}
                     listaEncuestas={listaEncuestas || []}
@@ -790,14 +806,6 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
             informacionBreve,
         };
         payload = appendActaDeInicio(payload);
-        dispatch(projectActions.updateProject(routeParams.id, payload));
-    }
-
-    function handleSubmitLeccionesAprendidas(payloadLecciones) {
-        // payloadLecciones ya viene con el formato { descripcion, fechaCierre }
-        let payload = {
-            leccionesAprendidas: JSON.stringify(payloadLecciones),
-        };
         dispatch(projectActions.updateProject(routeParams.id, payload));
     }
 
@@ -1073,7 +1081,7 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
             totalesAprobados,
             presupuesto,
             ganttSummary,
-            leccionesAprendidas,
+            leccionesAprendidas: leccionesAprendidasTexto,
         }),
         [
             numericId,
@@ -1094,7 +1102,7 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
             totalesAprobados,
             presupuesto,
             ganttSummary,
-            leccionesAprendidas,
+            leccionesAprendidasTexto,
         ],
     );
 
@@ -1309,7 +1317,7 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                             )}
                                         </>
                                     )}
-                                    {(cerrado) && puede(PermProy.LECCIONES_VER) && (
+                                    {puede(PermProy.LECCIONES_VER) && (
                                         <Nav.Item><Nav.Link eventKey="leccionesAprendidas">Lecciones Aprendidas</Nav.Link></Nav.Item>
                                     )}
                                 </Nav>
@@ -2003,7 +2011,7 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                                         estadisticas={estadisticas}
                                                         logs={logs}
                                                         riesgosList={riesgos}
-                                                        leccionesAprendidas={leccionesAprendidas}
+                                                        leccionesAprendidas={leccionesAprendidasTexto}
                                                         usuario={usuario}
 
                                                         listaSolicitudes={listaSolicitudes || []}
@@ -2911,9 +2919,11 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                 </Tab.Pane>
                                 <Tab.Pane eventKey="leccionesAprendidas">
                                     <LeccionesAprendidas
-                                        data={leccionesAprendidas}
-                                        onSave={handleSubmitLeccionesAprendidas}
-                                        cerrado={cerrado} // Prop que ya existe en ProyectoDetail
+                                        proyectoId={numericId}
+                                        lecciones={leccionesAprendidas}
+                                        puedeGestionar={puede(PermProy.LECCIONES_GEST)}
+                                        onChange={setLeccionesAprendidas}
+                                        cerrado={cerrado}
                                     />
                                 </Tab.Pane>
                             </Tab.Content>

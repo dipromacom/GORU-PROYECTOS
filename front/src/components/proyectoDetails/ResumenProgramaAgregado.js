@@ -19,6 +19,12 @@ const ESTADO_COLORS = {
     E: "danger",
 };
 
+const TIPO_LECCION_BADGE = {
+    positiva: "success",
+    negativa: "danger",
+    mejora: "info",
+};
+
 const formatCurrency = (value) => {
     if (!value) return "$0.00";
     return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
@@ -107,7 +113,9 @@ function ResumenProgramaAgregado({ resumen }) {
             .filter(p => (p.leccionesAprendidas?.total || 0) > 0)
             .map(p => ({
                 proyecto: p.nombre,
+                estado: p.estado,
                 total: p.leccionesAprendidas?.total || 0,
+                items: p.leccionesAprendidas?.items || [],
             }));
     }, [proyectos]);
 
@@ -350,15 +358,49 @@ function ResumenProgramaAgregado({ resumen }) {
                         <Accordion.Collapse eventKey="7">
                             <Card.Body className="p-0">
                                 {leccionRows.length > 0 ? (
-                                    <div className="table-responsive">
-                                        <Table className="table table-sm table-hover">
-                                            <thead><tr><th>Proyecto</th><th className="text-center">Lecciones</th></tr></thead>
-                                            <tbody>
-                                                {leccionRows.map((r, i) => (<tr key={i}><td>{r.proyecto}</td><td className="text-center">{r.total}</td></tr>))}
-                                                <tr className="table-secondary fw-bold"><td>TOTAL</td><td className="text-center">{leccionesAprendidas.total || 0}</td></tr>
-                                            </tbody>
-                                        </Table>
-                                    </div>
+                                    <>
+                                        <div className="table-responsive">
+                                            <Table className="table table-sm table-hover">
+                                                <thead><tr><th>Proyecto</th><th className="text-center">Lecciones</th></tr></thead>
+                                                <tbody>
+                                                    {leccionRows.map((r, i) => (<tr key={i}><td>{r.proyecto}</td><td className="text-center">{r.total}</td></tr>))}
+                                                    <tr className="table-secondary fw-bold"><td>TOTAL</td><td className="text-center">{leccionesAprendidas.total || 0}</td></tr>
+                                                </tbody>
+                                            </Table>
+                                        </div>
+                                        <div className="px-3 pb-3">
+                                            {leccionRows.map((r, i) => (
+                                                r.items && r.items.length > 0 && (
+                                                    <div key={`det-${i}`} className="mb-3">
+                                                        <div className="d-flex align-items-center mb-2">
+                                                            <strong className="mr-2">{r.proyecto}</strong>
+                                                            <Badge variant={ESTADO_COLORS[r.estado] || "secondary"}>
+                                                                {ESTADO_LABELS[r.estado] || r.estado || "—"}
+                                                            </Badge>
+                                                        </div>
+                                                        {r.items.map((l, j) => (
+                                                            <div key={`${i}-${j}`} className="border rounded p-2 mb-2 bg-white">
+                                                                <div className="d-flex justify-content-between align-items-start">
+                                                                    <span className="font-weight-bold text-primary">
+                                                                        {l.titulo || "(Sin título)"}
+                                                                    </span>
+                                                                    <Badge variant={TIPO_LECCION_BADGE[l.tipo] || "info"}>
+                                                                        {l.tipo || "mejora"}
+                                                                    </Badge>
+                                                                </div>
+                                                                <small className="text-muted d-block mb-1">
+                                                                    {l.categoria || "Otra"}{l.fecha ? ` · ${l.fecha}` : ""}{l.autorNombre ? ` · ${l.autorNombre}` : ""}
+                                                                </small>
+                                                                {l.descripcion && (
+                                                                    <div style={{ whiteSpace: "pre-wrap" }}>{l.descripcion}</div>
+                                                                )}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )
+                                            ))}
+                                        </div>
+                                    </>
                                 ) : (
                                     <p className="text-muted text-center py-3">No hay lecciones aprendidas registradas en los proyectos del programa</p>
                                 )}

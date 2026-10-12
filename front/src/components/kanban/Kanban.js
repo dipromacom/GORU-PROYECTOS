@@ -167,6 +167,9 @@ const Kanban = ({ dispatch, tasksByStatus, interesados, cerrado, ejecutado, onPe
       if (dateFilter === "open") {
         return !t.closed_at;
       }
+      if (dateFilter === "noDeadline") {
+        return !t.deadline;
+      }
       if (dateFilter === "month") {
         if (!t.deadline) return false;
         const dl = new Date(t.deadline.split('T')[0] + 'T00:00:00');
@@ -226,6 +229,7 @@ const Kanban = ({ dispatch, tasksByStatus, interesados, cerrado, ejecutado, onPe
           <option value="today">Vence hoy</option>
           <option value="week">Vencen esta semana</option>
           <option value="month">Vencen este mes</option>
+          <option value="noDeadline">Sin fecha límite</option>
         </select>
       </div>
       <Row className="flex-fill mt-3 overflow-auto">

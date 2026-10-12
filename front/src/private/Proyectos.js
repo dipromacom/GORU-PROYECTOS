@@ -66,6 +66,7 @@ function Proyectos({ dispatch, projectList, dashboardList, endDate, startDate, d
   const [showCerrarModal, setShowCerrarModal] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
   const [fechaCierre, setFechaCierre] = useState(moment().format("YYYY-MM-DD"));
+  const [postCloseProject, setPostCloseProject] = useState(null);
   const [isRestricted, setIsRestricted] = useState(false);
   const [subscriptionMode, setSubscriptionMode] = useState(null);
 
@@ -206,6 +207,16 @@ function Proyectos({ dispatch, projectList, dashboardList, endDate, startDate, d
 
     dispatch(actions.closeProject(selectedProject.id, modo, fechaCierre));
     setShowCerrarModal(false);
+    // Punto 14: tras cerrar, ofrecer agregar lecciones aprendidas.
+    setPostCloseProject(selectedProject);
+  };
+
+  const irALeccionesDelProyecto = (proyecto) => {
+    if (!proyecto) return;
+    const modo = getCurrentMode();
+    const base = modo === "A" ? "activities" : modo === "PR" ? "programs" : "projects";
+    dispatch(routesActions.goTo(`${base}/${proyecto.id}?tab=leccionesAprendidas`));
+    setPostCloseProject(null);
   };
 
   const handleConfirmCambiarEstadoProyecto = (id, estado) => {
@@ -717,6 +728,26 @@ function Proyectos({ dispatch, projectList, dashboardList, endDate, startDate, d
                 </Button>
                 <Button variant="danger" onClick={handleConfirmCerrarProyecto}>
                   Cerrar Proyecto
+                </Button>
+              </Modal.Footer>
+            </Modal>
+
+            <Modal show={!!postCloseProject} onHide={() => setPostCloseProject(null)} centered>
+              <Modal.Header closeButton>
+                <Modal.Title>Lecciones aprendidas</Modal.Title>
+              </Modal.Header>
+              <Modal.Body>
+                <p>El proyecto se cerró correctamente.</p>
+                <p className="mb-0">
+                  ¿Desea agregar lecciones aprendidas al proyecto <strong>{postCloseProject?.nombre || postCloseProject?.proyecto}</strong>?
+                </p>
+              </Modal.Body>
+              <Modal.Footer>
+                <Button variant="secondary" onClick={() => setPostCloseProject(null)}>
+                  No, gracias
+                </Button>
+                <Button variant="primary" onClick={() => irALeccionesDelProyecto(postCloseProject)}>
+                  Sí, agregar lecciones
                 </Button>
               </Modal.Footer>
             </Modal>
