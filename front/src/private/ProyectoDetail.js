@@ -2013,6 +2013,8 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                                         riesgosList={riesgos}
                                                         leccionesAprendidas={leccionesAprendidasTexto}
                                                         usuario={usuario}
+                                                        iaConfig={iaConfig}
+                                                        mostrarAsistenteIA={mostrarAsistenteIA}
 
                                                         listaSolicitudes={listaSolicitudes || []}
                                                         listaEncuestas={listaEncuestas || []}

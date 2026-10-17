@@ -4,7 +4,7 @@ import { useDispatch } from 'react-redux';
 import { toast } from 'react-toastify';
 import { actions as informeActions } from "../../reducers/informe-avance";
 import RiskHeatmapMatrix from '../summaryChart/RiskHeatmapMatrix';
-import { buildNovaStructuredDump, NOVA_DUMP_MAX_CHARS, openNovaPopup } from './novaInformeDump';
+import { buildNovaStructuredDump, NOVA_DUMP_MAX_CHARS, openNovaPopup, openPopupUrl } from './novaInformeDump';
 
 /** Recomendaciones de IA (informe de avance guardado): instrucción + bloque --- Cabecera GORU --- en el volcado. */
 const NOVA_INSTR_RECOMENDACIONES =
@@ -45,8 +45,13 @@ const InformeAvanceModal = ({
     totalesAprobados = { tiempo: 0, dolares: 0, cantidad: 0 },
     presupuesto = 0,
     ganttSummary = null,
+    // Punto 1 + 15: controlan la visibilidad y el popup del asistente (mismos criterios que el panel de inicio).
+    iaConfig = null,
+    mostrarAsistenteIA = true,
 }) => {
     const dispatch = useDispatch();
+    const nombreAsistente = ((iaConfig && iaConfig.popup_nombre) || '').trim() || 'NOVA';
+    const urlAsistenteInforme = ((iaConfig && iaConfig.popup_url) || '').trim();
     const [formData, setFormData] = useState({
         nombrePersona: '',
         fechaInforme: new Date().toISOString().split('T')[0],
@@ -221,7 +226,7 @@ const InformeAvanceModal = ({
     };
 
     const abrirNovaVentanaEmergente = () => {
-        const win = openNovaPopup();
+        const win = urlAsistenteInforme ? openPopupUrl(urlAsistenteInforme) : openNovaPopup();
         if (!win) {
             toast.warn('El navegador bloqueó la ventana emergente. Permití ventanas para este sitio y probá de nuevo.');
         }
@@ -233,8 +238,8 @@ const InformeAvanceModal = ({
             const truncado = texto.includes('[--- GORU: volcado truncado');
             toast.success(
                 truncado
-                    ? 'Texto copiado (volcado truncado al final). Pegá en la ventana de NOVA.'
-                    : 'Texto copiado. Pegá en la ventana emergente de NOVA (Ctrl+V).',
+                    ? `Texto copiado (volcado truncado al final). Pegá en la ventana de ${nombreAsistente}.`
+                    : `Texto copiado. Pegá en la ventana emergente de ${nombreAsistente} (Ctrl+V).`,
             );
         } catch {
             toast.warn('No se pudo copiar automáticamente. Seleccione y copie el texto manualmente.');
@@ -944,48 +949,52 @@ const InformeAvanceModal = ({
                         </>
                     )}
 
-                    <hr className="my-4" />
+                    {mostrarAsistenteIA && (
+                        <>
+                            <hr className="my-4" />
 
-                    {/* ── ASISTENTE NOVA (ChatGPT, sin API) ── */}
-                    <h5 className="mb-3 text-primary">
-                        <span className="me-2" role="img" aria-label="asistente">🤖</span>
-                        Asistente NOVA
-                    </h5>
-                    <Alert variant="light" className="border mb-4">
-                        <p className="mb-2 small">
-                            NOVA se abre en una <strong>ventana emergente</strong> (tamaño reducido). Los botones copian al
-                            portapapeles la <strong>instrucción</strong> más un <strong>volcado estructurado</strong> (incluye
-                            --- Cabecera GORU --- y el resto de secciones) del proyecto. Si el volcado es muy grande, se corta
-                            alrededor de {NOVA_DUMP_MAX_CHARS.toLocaleString('es-ES')} caracteres y se avisa al final. Pegá la
-                            respuesta en NOVA; podés editarla antes de guardar el PDF.
-                        </p>
-                        <div className="d-flex flex-wrap gap-2 align-items-center">
-                            <Button variant="primary" size="sm" type="button" onClick={handleRecomendacionesIa}>
-                                <i className="bi bi-stars me-1" aria-hidden />
-                                Recomendaciones de IA
-                            </Button>
-                            {/*<Button
-                                variant="outline-primary"
-                                size="sm"
-                                type="button"
-                                className="d-flex align-items-center"
-                                onClick={handleQueHacemosAhora}
-                            >
-                                <span className="me-1" role="img" aria-hidden>👋</span>
-                                ¿Qué hacemos ahora?
-                            </Button>*/}
-                        </div>
-                    </Alert>
-                    <Form.Group className="mb-4">
-                        <Form.Label className="fw-bold">Recomendaciones de IA (opcional)</Form.Label>
-                        <Form.Control
-                            as="textarea"
-                            rows={4}
-                            placeholder="Pegá aquí la respuesta de NOVA para recomendaciones. Podés editarla o dejarla vacía."
-                            value={recomendacionesIa}
-                            onChange={(e) => setRecomendacionesIa(e.target.value)}
-                        />
-                    </Form.Group>
+                            {/* ── ASISTENTE (sin API; ventana emergente configurable en /admin) ── */}
+                            <h5 className="mb-3 text-primary">
+                                <span className="me-2" role="img" aria-label="asistente">🤖</span>
+                                Asistente {nombreAsistente}
+                            </h5>
+                            <Alert variant="light" className="border mb-4">
+                                <p className="mb-2 small">
+                                    {nombreAsistente} se abre en una <strong>ventana emergente</strong> (tamaño reducido). Los botones copian al
+                                    portapapeles la <strong>instrucción</strong> más un <strong>volcado estructurado</strong> (incluye
+                                    --- Cabecera GORU --- y el resto de secciones) del proyecto. Si el volcado es muy grande, se corta
+                                    alrededor de {NOVA_DUMP_MAX_CHARS.toLocaleString('es-ES')} caracteres y se avisa al final. Pegá la
+                                    respuesta en {nombreAsistente}; podés editarla antes de guardar el PDF.
+                                </p>
+                                <div className="d-flex flex-wrap gap-2 align-items-center">
+                                    <Button variant="primary" size="sm" type="button" onClick={handleRecomendacionesIa}>
+                                        <i className="bi bi-stars me-1" aria-hidden />
+                                        Recomendaciones de IA
+                                    </Button>
+                                    {/*<Button
+                                        variant="outline-primary"
+                                        size="sm"
+                                        type="button"
+                                        className="d-flex align-items-center"
+                                        onClick={handleQueHacemosAhora}
+                                    >
+                                        <span className="me-1" role="img" aria-hidden>👋</span>
+                                        ¿Qué hacemos ahora?
+                                    </Button>*/}
+                                </div>
+                            </Alert>
+                            <Form.Group className="mb-4">
+                                <Form.Label className="fw-bold">Recomendaciones de IA (opcional)</Form.Label>
+                                <Form.Control
+                                    as="textarea"
+                                    rows={4}
+                                    placeholder={`Pegá aquí la respuesta de ${nombreAsistente} para recomendaciones. Podés editarla o dejarla vacía.`}
+                                    value={recomendacionesIa}
+                                    onChange={(e) => setRecomendacionesIa(e.target.value)}
+                                />
+                            </Form.Group>
+                        </>
+                    )}
 
                     <hr className="my-4" />
 
@@ -1031,7 +1040,7 @@ const InformeAvanceModal = ({
                 </Modal.Footer>
             </Modal>
 
-            <Modal show={showIaPlanModal} onHide={() => setShowIaPlanModal(false)} size="lg" centered backdrop="static">
+            <Modal show={mostrarAsistenteIA && showIaPlanModal} onHide={() => setShowIaPlanModal(false)} size="lg" centered backdrop="static">
                 <Modal.Header closeButton>
                     <Modal.Title className="d-flex align-items-center">
                         <span className="me-2" role="img" aria-label="asistente">🤖</span>
