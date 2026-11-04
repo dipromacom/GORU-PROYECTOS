@@ -105,6 +105,12 @@ const saveTimesheet = async (req, res) => {
             }
         }
 
+        if (Array.isArray(entries)) {
+            for (const e of entries) {
+                if (!e.task_type) e.task_type = 'gantt';
+            }
+        }
+
         const result = await TimesheetUtils.saveTimesheet({
             usuarioId,
             entries,
@@ -139,6 +145,12 @@ const submitTimesheet = async (req, res) => {
                 success: false,
                 message: 'Se requieren desde y hasta'
             });
+        }
+
+        if (Array.isArray(entries)) {
+            for (const e of entries) {
+                if (!e.task_type) e.task_type = 'gantt';
+            }
         }
 
         const result = await TimesheetUtils.submitTimesheet({

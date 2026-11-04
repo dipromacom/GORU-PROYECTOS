@@ -19,9 +19,36 @@ const AprobacionesList = ({ proyectoId, projectDetail, usuario, isAdmin }) => {
     const [expandedIds, setExpandedIds] = useState({});
 
     useEffect(() => {
-        if (proyectoId) {
+        if (!proyectoId) return;
+
+        const cargar = () => {
             dispatch(aprobacionActions.getSolicitudes(proyectoId));
-        }
+        };
+
+        cargar();
+
+        const interval = setInterval(cargar, 10000);
+
+        const onFocus = () => {
+            if (document.visibilityState !== 'hidden') {
+                cargar();
+            }
+        };
+
+        const onVisibilityChange = () => {
+            if (document.visibilityState === 'visible') {
+                cargar();
+            }
+        };
+
+        window.addEventListener('focus', onFocus);
+        document.addEventListener('visibilitychange', onVisibilityChange);
+
+        return () => {
+            clearInterval(interval);
+            window.removeEventListener('focus', onFocus);
+            document.removeEventListener('visibilitychange', onVisibilityChange);
+        };
     }, [proyectoId, dispatch]);
 
     const toggleExpand = (id) => {
@@ -32,6 +59,19 @@ const AprobacionesList = ({ proyectoId, projectDetail, usuario, isAdmin }) => {
         setSolicitudParaVotar(solicitud);
         setTipoVotoSeleccionado(tipoVoto);
         setShowVotarModal(true);
+    };
+
+    const onVotoExitoso = () => {
+        setShowVotarModal(false);
+        if (proyectoId) {
+            dispatch(aprobacionActions.getSolicitudes(proyectoId));
+            setTimeout(() => {
+                if (proyectoId) dispatch(aprobacionActions.getSolicitudes(proyectoId));
+            }, 500);
+            setTimeout(() => {
+                if (proyectoId) dispatch(aprobacionActions.getSolicitudes(proyectoId));
+            }, 1500);
+        }
     };
 
     const getBadgeEstado = (estado) => {
@@ -152,8 +192,9 @@ const AprobacionesList = ({ proyectoId, projectDetail, usuario, isAdmin }) => {
             {!isLoading && solicitudes && solicitudes.length > 0 && (
                 <div>
                     {solicitudes.map(function (sol, index) {
-                        const esFirmante = (sol.Firmantes || []).some(function (f) { return f.usuario_id === (usuario && usuario.id); });
-                        const miFirma = (sol.Firmantes || []).find(function (f) { return f.usuario_id === (usuario && usuario.id); });
+                        const currentUserId = usuario && (usuario.id || usuario.usuario_id);
+                        const esFirmante = (sol.Firmantes || []).some(function (f) { return String(f.usuario_id) === String(currentUserId); });
+                        const miFirma = (sol.Firmantes || []).find(function (f) { return String(f.usuario_id) === String(currentUserId); });
                         const puedoVotar = sol.estado === 'EN_PROCESO' && esFirmante && miFirma && miFirma.estado_voto === 'PENDIENTE';
                         const totalFirmantes = (sol.Firmantes || []).length;
                         const aprobadosCount = (sol.Firmantes || []).filter(function (f) { return f.estado_voto === 'APROBADO'; }).length;
@@ -325,6 +366,7 @@ const AprobacionesList = ({ proyectoId, projectDetail, usuario, isAdmin }) => {
                     solicitud={solicitudParaVotar}
                     proyectoId={proyectoId}
                     tipoVoto={tipoVotoSeleccionado}
+                    onSuccess={onVotoExitoso}
                 />
             )}
 

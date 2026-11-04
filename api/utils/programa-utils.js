@@ -134,7 +134,10 @@ const asignarProyectoAPrograma = async (programaId, proyectoId, usuarioId) => {
         },
     });
 
-    return proyecto;
+    const proyectoActualizado = await Proyecto.findByPk(proyectoId, {
+        include: DEFAULT_PROYECTO_INCLUDES,
+    });
+    return proyectoActualizado || proyecto;
 };
 
 /**
@@ -166,7 +169,10 @@ const desasignarProyectoDePrograma = async (proyectoId, usuarioId) => {
         },
     });
 
-    return proyecto;
+    const proyectoActualizado = await Proyecto.findByPk(proyectoId, {
+        include: DEFAULT_PROYECTO_INCLUDES,
+    });
+    return proyectoActualizado || proyecto;
 };
 
 const getProgramasByUsuario = async (usuarioId) => {

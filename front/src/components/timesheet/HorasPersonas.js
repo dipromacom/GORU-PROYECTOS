@@ -163,8 +163,8 @@ function HorasPersonas({ proyectoIds = [], programaId = null, titulo = 'Horas re
                                         {daysArray.map((d) => {
                                             const dStr = d.format('YYYY-MM-DD');
                                             const isWeekend = d.isoWeekday() > 5;
-                                            const horas = row.cells[dStr];
-                                            const hayHoras = horas && horas > 0;
+                                            const horas = Number(row.cells && row.cells[dStr] ? row.cells[dStr] : 0);
+                                            const hayHoras = horas > 0;
                                             const over = hayHoras && horas > 8;
                                             return (
                                                 <td

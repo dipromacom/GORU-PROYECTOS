@@ -311,7 +311,7 @@ function Timesheet({ user, tasks, entries, loading, saving, submitting, alertMes
                                     const dStr = d.format('YYYY-MM-DD');
                                     const isWeekend = d.isoWeekday() > 5;
                                     const isToday = d.isSame(moment(), 'day');
-                                    const daySum = dayTotals[dStr] || 0;
+                                    const daySum = Number(dayTotals[dStr] || 0);
 
                                     return (
                                         <th

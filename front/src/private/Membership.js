@@ -184,13 +184,6 @@ function Membership({ dispatch, isLoading, user, persona }) {
             </p>
           </div>
           <div className="float-right d-flex align-items-center" style={{ gap: '15px' }}>
-            <span
-              className="footer-text-link"
-              onClick={handleLogout}
-              style={{ color: '#dc3545', fontWeight: 500 }}
-            >
-              Cerrar Sesión
-            </span>
             <ContactPopup>
               <p className="footer-text-link">Contacto</p>
             </ContactPopup>

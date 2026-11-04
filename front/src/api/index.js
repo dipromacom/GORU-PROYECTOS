@@ -510,7 +510,7 @@ export const getChatNoLeidos = () => apiWithToken.get('/chat/no-leidos');
 export const getProyectosDelPrograma = (programaId) => apiWithToken.get(`/proyecto/${programaId}/programa/proyectos`);
 export const getProyectosDisponiblesParaPrograma = (programaId) => apiWithToken.get(`/proyecto/${programaId}/programa/disponibles`);
 export const getResumenAgregadoPrograma = (programaId) => apiWithToken.get(`/proyecto/${programaId}/programa/resumen-agregado`);
-export const asignarProyectoAPrograma = (programaId, proyectoId) => apiWithToken.post(`/proyecto/${programaId}/programa/asignar`, { proyectoId });
+export const asignarProyectoAPrograma = (programaId, proyectoId) => apiWithToken.post(`/proyecto/${programaId}/programa/asignar`, { proyectoId, programaId });
 export const desasignarProyectoDePrograma = (proyectoId) => apiWithToken.delete(`/proyecto/${proyectoId}/programa`);
 
 // --- LECCIONES APRENDIDAS (Punto 14) ---

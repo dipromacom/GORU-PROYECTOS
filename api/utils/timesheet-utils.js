@@ -1,6 +1,6 @@
 const { Op } = require('sequelize');
 const db = require('../db');
-const { TimesheetEntry, GanttTask, Proyecto, Usuario, Persona, UsuarioProyecto } = require('../models/index');
+const { TimesheetEntry, GanttTask, Proyecto, Usuario, Persona, UsuarioProyecto, Tarea, KanbanTask, KanbanStatus } = require('../models/index');
 const path = require('path');
 const file = path.basename(__filename);
 const logger = require('../logger/logger');
@@ -9,8 +9,10 @@ const logger = require('../logger/logger');
  * Obtiene la hoja de tiempos para un usuario en un rango de fechas (mes o semana).
  * Trae:
  * 1. Tareas de Gantt asignadas al usuario (donde usuarios_id contiene al usuarioId).
- * 2. Entradas de timesheet_entry en el rango de fechas.
- * 3. Esfuerzo asignado, horas totales enviadas y esfuerzo restante por tarea.
+ * 2. Tareas ToDo (tarea) de proyectos donde el usuario participa.
+ * 3. Tareas Kanban (kanban_task) de proyectos donde el usuario participa.
+ * 4. Entradas de timesheet_entry en el rango de fechas.
+ * 5. Esfuerzo asignado, horas totales enviadas y esfuerzo restante por tarea.
  */
 const getMyTimesheet = async ({ usuarioId, desde, hasta }) => {
     try {
@@ -23,49 +25,138 @@ const getMyTimesheet = async ({ usuarioId, desde, hasta }) => {
                 fecha: { [Op.between]: [desde, hasta] },
                 estado: 'borrador'
             },
-            attributes: ['task_id'],
+            attributes: ['task_id', 'task_type'],
             raw: true
         });
-        const draftTaskIds = [...new Set(tasksWithDraftInRange.map(e => e.task_id))];
+        const draftTaskIds = [...new Set(tasksWithDraftInRange.map(e => e.task_id).filter(Boolean))];
 
-        // 2. Tareas asignadas al usuario cuyas fechas se solapan con el periodo solicitado
-        //    Condición: start_date <= hasta AND end_date >= desde
-        //    También se incluyen tareas con borradores pendientes aunque no solapen (para poder cerrarlas)
-        const allTasks = await GanttTask.findAll({
-            where: {
-                [Op.and]: [
+        const allTasks = [];
+
+        // 2. Tareas de Gantt asignadas al usuario
+        try {
+            const ganttTasks = await GanttTask.findAll({
+                where: {
+                    [Op.and]: [
+                        {
+                            [Op.or]: [
+                                db.literal(`"gantt_task"."usuarios_id"::jsonb @> '[${uid}]'::jsonb`),
+                                db.literal(`"gantt_task"."usuarios_id"::jsonb @> '["${uid}"]'::jsonb`)
+                            ]
+                        },
+                        {
+                            // Solapamiento de fechas con el periodo O tiene borradores pendientes en el rango
+                            [Op.or]: [
+                                // La tarea está activa durante el periodo (solapamiento)
+                                {
+                                    [Op.and]: [
+                                        { start_date: { [Op.lte]: hasta } },
+                                        { end_date: { [Op.gte]: desde } }
+                                    ]
+                                },
+                                // O tiene entradas en borrador en el rango (tiempos sin enviar)
+                                ...(draftTaskIds.length > 0 ? [{ id: { [Op.in]: draftTaskIds } }] : [])
+                            ]
+                        }
+                    ]
+                },
+                include: [{
+                    model: Proyecto,
+                    as: 'Proyecto',
+                    attributes: ['id', 'numero', 'nombre', 'modo', 'activo']
+                }],
+                order: [
+                    [{ model: Proyecto, as: 'Proyecto' }, 'nombre', 'ASC'],
+                    ['start_date', 'ASC']
+                ]
+            });
+
+            for (const t of ganttTasks) {
+                const json = t.toJSON();
+                json.task_type = 'gantt';
+                allTasks.push(json);
+            }
+        } catch (e) {
+            logger.error({ message: e.message, source: file, method: "getMyTimesheet()/gantt", params: { usuarioId, desde, hasta } });
+        }
+
+        // 3. Tareas ToDo (tarea) de proyectos donde el usuario participa
+        try {
+            const tareas = await Tarea.findAll({
+                include: [{
+                    model: Proyecto,
+                    as: 'Proyecto',
+                    attributes: ['id', 'numero', 'nombre', 'modo', 'activo'],
+                    required: true,
+                    include: [{
+                        model: Usuario,
+                        as: 'Usuarios',
+                        where: { id: uid },
+                        required: true,
+                        through: { attributes: [] }
+                    }]
+                }],
+                order: [
+                    [{ model: Proyecto, as: 'Proyecto' }, 'nombre', 'ASC'],
+                    ['duedate', 'ASC']
+                ]
+            });
+
+            for (const t of tareas) {
+                const json = t.toJSON();
+                json.task_type = 'tarea';
+                json.name = json.title || json.name || json.description || 'Tarea';
+                // Para ToDo/Kanban no hay fechas de gantt; usar duedate/start_date si existen
+                if (!json.start_date && json.duedate) json.start_date = json.duedate;
+                if (!json.end_date && json.duedate) json.end_date = json.duedate;
+                if (!json.duration) json.duration = 1;
+                allTasks.push(json);
+            }
+        } catch (e) {
+            logger.error({ message: e.message, source: file, method: "getMyTimesheet()/tarea", params: { usuarioId, desde, hasta } });
+        }
+
+        // 4. Tareas Kanban (kanban_task) de proyectos donde el usuario participa
+        try {
+            const kanbanStatuses = await KanbanStatus.findAll({
+                include: [
                     {
-                        [Op.or]: [
-                            db.literal(`"gantt_task"."usuarios_id"::jsonb @> '[${uid}]'::jsonb`),
-                            db.literal(`"gantt_task"."usuarios_id"::jsonb @> '["${uid}"]'::jsonb`)
-                        ]
+                        model: KanbanTask,
+                        as: 'tasks',
+                        required: false
                     },
                     {
-                        // Solapamiento de fechas con el periodo O tiene borradores pendientes en el rango
-                        [Op.or]: [
-                            // La tarea está activa durante el periodo (solapamiento)
-                            {
-                                [Op.and]: [
-                                    { start_date: { [Op.lte]: hasta } },
-                                    { end_date: { [Op.gte]: desde } }
-                                ]
-                            },
-                            // O tiene entradas en borrador en el rango (tiempos sin enviar)
-                            ...(draftTaskIds.length > 0 ? [{ id: { [Op.in]: draftTaskIds } }] : [])
-                        ]
+                        model: Proyecto,
+                        as: 'Proyecto',
+                        attributes: ['id', 'numero', 'nombre', 'modo', 'activo'],
+                        required: true,
+                        include: [{
+                            model: Usuario,
+                            as: 'Usuarios',
+                            where: { id: uid },
+                            required: true,
+                            through: { attributes: [] }
+                        }]
                     }
                 ]
-            },
-            include: [{
-                model: Proyecto,
-                as: 'Proyecto',
-                attributes: ['id', 'numero', 'nombre', 'modo', 'activo']
-            }],
-            order: [
-                [{ model: Proyecto, as: 'Proyecto' }, 'nombre', 'ASC'],
-                ['start_date', 'ASC']
-            ]
-        });
+            });
+
+            for (const status of kanbanStatuses) {
+                const tasks = status.tasks || [];
+                for (const tk of tasks) {
+                    const json = tk.toJSON ? tk.toJSON() : tk;
+                    json.task_type = 'kanban';
+                    json.name = json.content || json.name || 'Tarea Kanban';
+                    json.project_id = status.Proyecto?.id || json.project_id;
+                    json.Proyecto = status.Proyecto ? (status.Proyecto.toJSON ? status.Proyecto.toJSON() : status.Proyecto) : json.Proyecto;
+                    if (!json.start_date && json.deadline) json.start_date = json.deadline;
+                    if (!json.end_date && json.deadline) json.end_date = json.deadline;
+                    if (!json.duration) json.duration = 1;
+                    allTasks.push(json);
+                }
+            }
+        } catch (e) {
+            logger.error({ message: e.message, source: file, method: "getMyTimesheet()/kanban", params: { usuarioId, desde, hasta } });
+        }
 
         // 3. Entradas de horas existentes en el rango de fechas para el usuario
         const entries = await TimesheetEntry.findAll({
@@ -90,9 +181,54 @@ const getMyTimesheet = async ({ usuarioId, desde, hasta }) => {
             });
         }
 
+        // Eliminar duplicados por id+tipo
+        const seenTasks = new Set();
+        const uniqueTasks = [];
+        for (const t of allTasks) {
+            const key = `${t.task_type || 'gantt'}:${t.id}`;
+            if (!seenTasks.has(key)) {
+                seenTasks.add(key);
+                uniqueTasks.push(t);
+            }
+        }
+
+        // 5. Filtrar ToDo/Kanban por solapamiento con el periodo o por entradas existentes
+        const desdeD = new Date(desde + 'T00:00:00');
+        const hastaD = new Date(hasta + 'T23:59:59');
+        const entryTaskIdsSet = new Set((entries || []).map(e => String(e.task_id)));
+        const draftTaskIdsSet = new Set((draftTaskIds || []).map(id => String(id)));
+        const filteredTasks = [];
+        for (const t of uniqueTasks) {
+            if (t.task_type === 'gantt') {
+                filteredTasks.push(t);
+                continue;
+            }
+            let include = false;
+            const refDateStr = t.duedate || t.deadline || t.closeDate || t.end_date || t.start_date;
+            if (refDateStr) {
+                const d = new Date(refDateStr);
+                if (!isNaN(d.getTime())) {
+                    if (d >= desdeD && d <= hastaD) {
+                        include = true;
+                    }
+                }
+            }
+            const tid = String(t.id);
+            if (!include && (draftTaskIdsSet.has(tid) || entryTaskIdsSet.has(tid))) {
+                include = true;
+            }
+            if (!include && !refDateStr) {
+                include = true;
+            }
+            if (include) {
+                filteredTasks.push(t);
+            }
+        }
+        const finalTaskList = filteredTasks;
+
         // Mapear esfuerzo por tarea
-        const taskList = allTasks.map(task => {
-            const taskData = task.toJSON();
+        const taskList = finalTaskList.map(task => {
+            const taskData = { ...task };
             const asignados = Array.isArray(taskData.usuarios_id) ? taskData.usuarios_id : [];
             const cantAsignados = asignados.length > 0 ? asignados.length : 1;
 
@@ -102,8 +238,13 @@ const getMyTimesheet = async ({ usuarioId, desde, hasta }) => {
                 ? parseFloat(taskData.horas_estimadas)
                 : duration * 8;
 
-            // Esfuerzo individual asignado a este usuario
-            const esfuerzoAsignadoUsuario = parseFloat((esfuerzoTotalTarea / cantAsignados).toFixed(2));
+            // Para ToDo/Kanban, si no hay asignación múltiple en gantt, asignar esfuerzo completo al usuario
+            let esfuerzoAsignadoUsuario;
+            if ((taskData.task_type === 'tarea' || taskData.task_type === 'kanban') && cantAsignados <= 1) {
+                esfuerzoAsignadoUsuario = parseFloat(esfuerzoTotalTarea.toFixed(2));
+            } else {
+                esfuerzoAsignadoUsuario = parseFloat((esfuerzoTotalTarea / cantAsignados).toFixed(2));
+            }
 
             // Horas totales que este usuario ya envió en esta tarea históricamente
             const horasEnviadasUsuario = historicalEntries
@@ -153,32 +294,136 @@ const getTareasParaRegistro = async ({ proyectoId, usuarioId }) => {
         const pid = parseInt(proyectoId, 10);
         if (isNaN(pid)) return { tasks: [] };
 
-        const where = { project_id: pid };
+        const result = [];
+
+        // 1) Tareas Gantt asignadas al usuario
+        const ganttWhere = { project_id: pid };
         if (usuarioId) {
             const uid = parseInt(usuarioId, 10);
             if (!isNaN(uid)) {
-                where[Op.and] = [
+                ganttWhere[Op.and] = [
                     db.literal(`"gantt_task"."usuarios_id"::jsonb @> '[${uid}]'::jsonb`),
                     db.literal(`"gantt_task"."usuarios_id"::jsonb @> '["${uid}"]'::jsonb`)
                 ];
             }
         }
 
-        const tasks = await GanttTask.findAll({
-            where,
-            attributes: ['id', 'name', 'start_date', 'end_date', 'duration', 'horas_estimadas', 'progress', 'status', 'type', 'parent_id', 'usuarios_id'],
-            include: [{
-                model: Proyecto,
-                as: 'Proyecto',
-                attributes: ['id', 'nombre']
-            }],
-            order: [
-                ['start_date', 'ASC'],
-                ['name', 'ASC']
-            ]
-        });
+        try {
+            const ganttTasks = await GanttTask.findAll({
+                where: ganttWhere,
+                attributes: ['id', 'name', 'start_date', 'end_date', 'duration', 'horas_estimadas', 'progress', 'status', 'type', 'parent_id', 'usuarios_id'],
+                include: [{
+                    model: Proyecto,
+                    as: 'Proyecto',
+                    attributes: ['id', 'nombre']
+                }],
+                order: [
+                    ['start_date', 'ASC'],
+                    ['name', 'ASC']
+                ]
+            });
 
-        return { tasks: tasks.map(t => t.toJSON()) };
+            for (const t of ganttTasks) {
+                const json = t.toJSON();
+                json.task_type = 'gantt';
+                result.push(json);
+            }
+        } catch (e) {
+            logger.error({ message: e.message, source: file, method: "getTareasParaRegistro()/gantt", params: { proyectoId, usuarioId } });
+        }
+
+        // 2) Tareas ToDo (tarea) del proyecto para usuarios asignados al proyecto
+        try {
+            const tareaWhere = { proyecto_id: pid };
+            const tareas = await Tarea.findAll({
+                where: tareaWhere,
+                include: [{
+                    model: Proyecto,
+                    as: 'Proyecto',
+                    attributes: ['id', 'nombre'],
+                    required: true,
+                    include: usuarioId ? [{
+                        model: Usuario,
+                        as: 'Usuarios',
+                        where: { id: parseInt(usuarioId, 10) },
+                        required: true,
+                        through: { attributes: [] }
+                    }] : []
+                }],
+                order: [['duedate', 'ASC'], ['title', 'ASC']]
+            });
+
+            for (const t of tareas) {
+                const json = t.toJSON();
+                json.task_type = 'tarea';
+                json.name = json.title || json.name || json.description || 'Tarea';
+                json.id = json.id;
+                if (!json.project_id && json.Proyecto?.id) json.project_id = json.Proyecto.id;
+                if (!json.start_date && json.duedate) json.start_date = json.duedate;
+                if (!json.end_date && json.duedate) json.end_date = json.duedate;
+                if (!json.duration) json.duration = 1;
+                result.push(json);
+            }
+        } catch (e) {
+            logger.error({ message: e.message, source: file, method: "getTareasParaRegistro()/tarea", params: { proyectoId, usuarioId } });
+        }
+
+        // 3) Tareas Kanban (kanban_task) del proyecto para usuarios asignados al proyecto
+        try {
+            const kanbanStatuses = await KanbanStatus.findAll({
+                where: { project_id: pid },
+                include: [
+                    {
+                        model: KanbanTask,
+                        as: 'tasks',
+                        required: false
+                    },
+                    {
+                        model: Proyecto,
+                        as: 'Proyecto',
+                        attributes: ['id', 'nombre'],
+                        required: true,
+                        include: usuarioId ? [{
+                            model: Usuario,
+                            as: 'Usuarios',
+                            where: { id: parseInt(usuarioId, 10) },
+                            required: true,
+                            through: { attributes: [] }
+                        }] : []
+                    }
+                ]
+            });
+
+            for (const status of kanbanStatuses) {
+                const tasks = status.tasks || [];
+                for (const tk of tasks) {
+                    const json = tk.toJSON ? tk.toJSON() : tk;
+                    json.task_type = 'kanban';
+                    json.name = json.content || json.name || 'Tarea Kanban';
+                    json.project_id = pid;
+                    json.Proyecto = status.Proyecto ? (status.Proyecto.toJSON ? status.Proyecto.toJSON() : status.Proyecto) : undefined;
+                    if (!json.start_date && json.deadline) json.start_date = json.deadline;
+                    if (!json.end_date && json.deadline) json.end_date = json.deadline;
+                    if (!json.duration) json.duration = 1;
+                    result.push(json);
+                }
+            }
+        } catch (e) {
+            logger.error({ message: e.message, source: file, method: "getTareasParaRegistro()/kanban", params: { proyectoId, usuarioId } });
+        }
+
+        // Eliminar duplicados por id+tipo si los hubiera
+        const seen = new Set();
+        const unique = [];
+        for (const r of result) {
+            const key = `${r.task_type || 'gantt'}:${r.id}`;
+            if (!seen.has(key)) {
+                seen.add(key);
+                unique.push(r);
+            }
+        }
+
+        return { tasks: unique };
     } catch (error) {
         logger.error({
             message: error.message,
@@ -239,6 +484,7 @@ const saveTimesheet = async ({ usuarioId, entries, registroParaUsuarioId }) => {
                 usuario_id: uid,
                 project_id: parseInt(item.project_id, 10),
                 task_id: item.task_id,
+                task_type: item.task_type || existing?.task_type || 'gantt',
                 fecha: item.fecha,
                 horas: horas,
                 estado: 'borrador',
@@ -292,6 +538,7 @@ const submitTimesheet = async ({ usuarioId, desde, hasta, entries }) => {
                             usuario_id: uid,
                             project_id: parseInt(item.project_id, 10),
                             task_id: item.task_id,
+                            task_type: item.task_type || existing?.task_type || 'gantt',
                             fecha: item.fecha,
                             horas: horas,
                             estado: 'enviado',

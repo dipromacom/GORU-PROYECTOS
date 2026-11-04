@@ -59,7 +59,9 @@ export const CreateInteresados = ({ onNavigate, nombreinteresado, codInteresado,
 
     const handleSelectUsuarioAsignado = (e) => {
         const uid = e.target.value;
-        if (!uid) return;
+        if (!uid) {
+            return;
+        }
         const found = (usuariosAsignados || []).find((u) => String(u.usuario_id || u.id || u.Usuario?.id) === String(uid));
         if (found) {
             const u = found.Usuario || found;
@@ -71,6 +73,20 @@ export const CreateInteresados = ({ onNavigate, nombreinteresado, codInteresado,
             }
             if (found.RolProyecto?.nombre) {
                 setRol(found.RolProyecto.nombre);
+            }
+            const empresaUsuario =
+                u?.Empresa?.nombre ||
+                p?.Empresa?.nombre ||
+                found?.Empresa?.nombre ||
+                (typeof p?.empresa === 'string' && isNaN(p.empresa) && p.empresa.trim() ? p.empresa : '') ||
+                (typeof u?.empresa === 'string' && isNaN(u.empresa) && u.empresa.trim() ? u.empresa : '') ||
+                found?.empresa ||
+                found?.Usuario?.empresa ||
+                '';
+            if (empresaUsuario) {
+                setCompaniaClasificacion(empresaUsuario);
+            } else {
+                setCompaniaClasificacion('');
             }
         }
     };

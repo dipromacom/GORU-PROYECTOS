@@ -1,4 +1,4 @@
-import { call, put, takeLatest } from "redux-saga/effects";
+import { call, put, takeLatest, delay } from "redux-saga/effects";
 import { types } from "../reducers/aprobaciones";
 import * as Api from "../api";
 import { toast } from "react-toastify";
@@ -79,6 +79,10 @@ function* votarAprobacionSaga(action) {
 
         // Refrescar solicitudes
         if (action.proyectoId) {
+            yield put({ type: types.GET_SOLICITUDES_REQUEST, proyectoId: action.proyectoId });
+            yield delay(800);
+            yield put({ type: types.GET_SOLICITUDES_REQUEST, proyectoId: action.proyectoId });
+            yield delay(1500);
             yield put({ type: types.GET_SOLICITUDES_REQUEST, proyectoId: action.proyectoId });
         }
 

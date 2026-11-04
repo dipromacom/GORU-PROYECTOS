@@ -1,5 +1,5 @@
 // sagas/programa.js
-import { call, put, takeLatest } from 'redux-saga/effects';
+import { call, put, takeLatest, delay } from 'redux-saga/effects';
 import { types } from '../reducers/programa';
 import { onError } from '../libs/errorLib';
 import * as Api from '../api';
@@ -49,6 +49,11 @@ function* handleAsignarProyecto({ programaId, proyectoId }) {
         const { success, data } = response.data;
         if (success) {
             yield put({ type: types.ASIGNAR_PROYECTO_SUCCESS, proyecto: data });
+            if (programaId) {
+                yield delay(200);
+                yield put({ type: types.GET_PROYECTOS_PROGRAMA_REQUEST, programaId });
+                yield put({ type: types.GET_PROYECTOS_DISPONIBLES_REQUEST, programaId });
+            }
         } else {
             yield put({ type: types.ASIGNAR_PROYECTO_ERROR, error: 'No se pudo asignar el proyecto' });
         }
@@ -64,6 +69,11 @@ function* handleDesasignarProyecto({ proyectoId, programaId }) {
         const { success, data } = response.data;
         if (success) {
             yield put({ type: types.DESASIGNAR_PROYECTO_SUCCESS, proyecto: data });
+            if (programaId) {
+                yield delay(200);
+                yield put({ type: types.GET_PROYECTOS_PROGRAMA_REQUEST, programaId });
+                yield put({ type: types.GET_PROYECTOS_DISPONIBLES_REQUEST, programaId });
+            }
         } else {
             yield put({ type: types.DESASIGNAR_PROYECTO_ERROR, error: 'No se pudo desasignar el proyecto' });
         }

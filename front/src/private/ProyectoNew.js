@@ -6,8 +6,7 @@ import { connect } from "react-redux";
 import LoaderButton from "../components/loaderButton/LoaderButton";
 import Form from "react-bootstrap/Form";
 import Collapse from "react-bootstrap/Collapse"
-import { Row, Col, InputGroup, DropdownButton, Dropdown } from "react-bootstrap"
-import "./ProyectoNew.css"
+import { Row, Col, InputGroup, DropdownButton, Dropdown } from "react-bootstrap"import "./ProyectoNew.css"
 import { actions, selectors } from "../reducers/project";
 import { selectors as sessionSelectors } from "../reducers/session";
 import { Button } from 'react-bootstrap';
@@ -47,6 +46,8 @@ function ProyectoNew({ dispatch, isLoading, usuario, tipoProyectoList }) {
     const [enunciadoTrabajo, setEnunciadoTrabajo] = useState('');
     const [portafolio, setPortafolio] = useState("");
     const [programa, setPrograma] = useState("");
+    // Cuando el alta se inicia desde un programa, se persiste la relación real (programa_id).
+    const [programaId, setProgramaId] = useState(null);
     const [justificacion, setJustificacion] = useState("");
     const [descripcion, setDescripcion] = useState("");
     const [descripcionNoDisponibilidad, setDescripcionNoDisponibilidad] = useState("");
@@ -240,6 +241,15 @@ function ProyectoNew({ dispatch, isLoading, usuario, tipoProyectoList }) {
     const esActividad = modo === "A";
     const esPrograma = modo === "PR";
 
+    // Alta de proyecto desde un programa: conservar el programa para asociarlo al guardar.
+    useEffect(() => {
+        const params = new URLSearchParams(location.search);
+        const pid = params.get("programaId");
+        const nombrePrograma = params.get("programaNombre");
+        if (pid) setProgramaId(pid);
+        if (nombrePrograma) setPrograma(nombrePrograma);
+    }, [location.search]);
+
 
 
     useEffect(() => {
@@ -321,6 +331,7 @@ function ProyectoNew({ dispatch, isLoading, usuario, tipoProyectoList }) {
             ...( enunciadoTrabajo &&  {enunciadoTrabajo}),
             ...(portafolio && { portafolio }),
             ...(programa && { programa }),
+            ...(programaId && { programa_id: programaId }),
             ...(justificacion && { justificacion }),
             ...(descripcion && { descripcion }),
             ...(analisisViabilidad && { analisisViabilidad }),

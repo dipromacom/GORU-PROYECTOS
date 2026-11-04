@@ -26,6 +26,7 @@ const Column = ({
     cerrado,
     requestCloseTask,
     ejecutado,
+    onRegistrarTiempo,
 }) => {
     const tasks = column?.tasks;
     const {

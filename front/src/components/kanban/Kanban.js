@@ -8,8 +8,9 @@ import { actions, selectors } from "../../reducers/kanban";
 import { connect } from "react-redux";
 
 import Form from "react-bootstrap/Form";
+import RegistrarTiempoModal from "../timesheet/RegistrarTiempoModal";
 
-const Kanban = ({ dispatch, tasksByStatus, interesados, cerrado, ejecutado, onPerformanceChange = () => { } }) => {
+const Kanban = ({ dispatch, tasksByStatus, interesados, cerrado, ejecutado, onPerformanceChange = () => { }, projectId, usuario }) => {
   const routeParams = useParams();
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -19,6 +20,7 @@ const Kanban = ({ dispatch, tasksByStatus, interesados, cerrado, ejecutado, onPe
   const [closingDate, setClosingDate] = useState(new Date().toISOString().split('T')[0]);
   const [observacionCierre, setObservacionCierre] = useState("");
   const [dateFilter, setDateFilter] = useState("all");
+  const [timeTask, setTimeTask] = useState(null);
 
   const moveTask = ({ source, destination, draggableId }) => {
     dispatch(actions.moveTask({ source, destination, draggableId }))
@@ -251,6 +253,7 @@ const Kanban = ({ dispatch, tasksByStatus, interesados, cerrado, ejecutado, onPe
                   cerrado={cerrado}
                   requestCloseTask={requestCloseTask}
                   ejecutado={ejecutado}
+                  onRegistrarTiempo={(task) => setTimeTask(task)}
                 />
               </Col>
             );
@@ -312,6 +315,18 @@ const Kanban = ({ dispatch, tasksByStatus, interesados, cerrado, ejecutado, onPe
           <Button variant="success" onClick={confirmCloseTask}>Confirmar Cierre</Button>
         </Modal.Footer>
       </Modal>
+
+      {timeTask && (projectId || routeParams?.id) && (
+        <RegistrarTiempoModal
+          show={Boolean(timeTask)}
+          onClose={() => setTimeTask(null)}
+          proyectoId={projectId || routeParams?.id}
+          usuarioId={usuario?.id}
+          nombreUsuario={usuario?.username || usuario?.nombre}
+          onRegistrado={() => setTimeTask(null)}
+          taskId={timeTask.id}
+        />
+      )}
     </Container>
   );
 }

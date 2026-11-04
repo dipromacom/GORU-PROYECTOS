@@ -127,7 +127,7 @@ function GoruQueHacemosHoyPanel(props) {
                                 />
                             )}
                             <div>
-                                <strong className="d-block text-primary">Goru — ¿Qué hacemos hoy?</strong>
+                                <strong className="d-block text-primary">Goru — ¿Qué hacemos hoy? — {nombreAsistente}</strong>
                                 <small className="text-muted">
                                     Prioridades del día con {nombreAsistente}; no guarda informe (solo contexto copiado).
                                 </small>

@@ -1,5 +1,5 @@
 /* eslint-disable no-unused-vars */
-import { call, put, takeLatest, select } from "redux-saga/effects";
+import { call, put, takeLatest, select, delay } from "redux-saga/effects";
 import { types } from "../reducers/project";
 import { push } from "connected-react-router"
 import { onError } from "../libs/errorLib";
@@ -249,10 +249,11 @@ function* handleInsertInteresado({ payload }) {
         const { success, data } = response.data;
         if (success) {
             const currentInteresados = yield select(state => state.project.interesados);
-            const updatedInteresados = [...(currentInteresados || []), ...data];
+            const updatedInteresados = [...(currentInteresados || []), ...(Array.isArray(data) ? data : [data])];
             yield put({ type: types.CREATE_INTERESADO_SUCCESS, interesados: updatedInteresados });
             const proyectoId = (Array.isArray(payload) ? payload[0] : payload)?.proyecto_id;
             if (proyectoId) {
+                yield delay(300);
                 yield call(handleGetListInteresados, { projectId: proyectoId });
             }
         } else {
@@ -282,6 +283,7 @@ function* handleUpdateInteresado({ payload }) {
             // 🔹 Actualizar en el store
             yield put({ type: types.UPDATE_INTERESADO_SUCCESS, interesados: updatedInteresados });
             if (payload?.proyecto_id) {
+                yield delay(300);
                 yield call(handleGetListInteresados, { projectId: payload.proyecto_id });
             }
         } else {

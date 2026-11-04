@@ -24,11 +24,12 @@ module.exports = (db, Sequelize) => {
         },
         task_id: {
             type: Sequelize.UUID,
+            allowNull: false
+        },
+        task_type: {
+            type: Sequelize.STRING(20),
             allowNull: false,
-            references: {
-                model: 'gantt_task',
-                key: 'id'
-            }
+            defaultValue: 'gantt'
         },
         fecha: {
             type: Sequelize.DATEONLY,
@@ -65,7 +66,18 @@ module.exports = (db, Sequelize) => {
         });
         TimesheetEntry.belongsTo(models.GanttTask, {
             as: 'GanttTask',
-            foreignKey: 'task_id'
+            foreignKey: 'task_id',
+            constraints: false
+        });
+        TimesheetEntry.belongsTo(models.Tarea, {
+            as: 'Tarea',
+            foreignKey: 'task_id',
+            constraints: false
+        });
+        TimesheetEntry.belongsTo(models.KanbanTask, {
+            as: 'KanbanTask',
+            foreignKey: 'task_id',
+            constraints: false
         });
     };
 

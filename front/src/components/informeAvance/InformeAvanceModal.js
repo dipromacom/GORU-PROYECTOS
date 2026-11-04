@@ -648,7 +648,7 @@ const InformeAvanceModal = ({
                     {hayCualquierAlerta && (
                         <>
                             <hr className="my-4" />
-                            <h5 className="mb-3 text-danger">
+                            <h5 className={`mb-3 ${hayRetrasos ? 'text-danger' : 'text-warning'}`}>
                                 <i className="bi bi-exclamation-triangle-fill me-2"></i>
                                 Elementos Retrasados / Pendientes
                             </h5>
@@ -933,30 +933,93 @@ const InformeAvanceModal = ({
                     )}
 
                     {/* ── LECCIONES APRENDIDAS ── */}
-                    {projectDetail?.estado === 'E' && (
-                        <>
-                            <hr className="my-4" />
-                            <h5 className="mb-3 text-primary">
-                                <i className="bi bi-book me-2"></i>
-                                Lecciones Aprendidas
-                            </h5>
-                            <div className="p-3 bg-light rounded">
-                                {leccionesAprendidas
-                                    ? <p style={{ whiteSpace: 'pre-wrap' }}>{leccionesAprendidas}</p>
-                                    : <p className="text-muted mb-0">No disponible por el momento</p>
+                    {(() => {
+                        let leccionesFiltradas = [];
+                        let leccionesSource = leccionesAprendidas;
+                        if ((!Array.isArray(leccionesSource) || leccionesSource.length === 0) && projectDetail?.lecciones_aprendidas) {
+                            leccionesSource = projectDetail.lecciones_aprendidas;
+                        }
+                        if (Array.isArray(leccionesSource)) {
+                            const fechaInformeRef = formData?.fechaInforme ? new Date(formData.fechaInforme + 'T23:59:59') : new Date();
+                            leccionesFiltradas = leccionesSource.filter(l => {
+                                if (!l) return false;
+                                const f = l.fecha || l.creadoEn;
+                                if (!f) return true;
+                                try {
+                                    const fl = new Date(f);
+                                    if (isNaN(fl.getTime())) return true;
+                                    return fl <= fechaInformeRef;
+                                } catch {
+                                    return true;
                                 }
-                            </div>
-                        </>
-                    )}
+                            });
+                        } else if (typeof leccionesSource === 'string' && leccionesSource.trim()) {
+                            // compatibilidad con formato legado
+                            leccionesFiltradas = [{ id: 'legacy', titulo: 'Lecciones Aprendidas', descripcion: leccionesSource, categoria: 'Otra', tipo: 'mejora', fecha: null, autorNombre: '' }];
+                        }
+
+                        if (leccionesFiltradas.length === 0) return null;
+
+                        return (
+                            <>
+                                <hr className="my-4" />
+                                <h5 className="mb-3 text-primary">
+                                    <i className="bi bi-book me-2"></i>
+                                    Lecciones Aprendidas levantadas hasta la fecha del informe
+                                    <small className="text-muted ms-2">({leccionesFiltradas.length})</small>
+                                </h5>
+                                <div className="table-responsive mb-3">
+                                    <Table striped bordered hover size="sm">
+                                        <thead className="table-light">
+                                            <tr>
+                                                <th>Fecha</th>
+                                                <th>Título / Lección</th>
+                                                <th>Categoría</th>
+                                                <th>Tipo</th>
+                                                <th>Autor</th>
+                                                <th>Descripción / Acción</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {leccionesFiltradas.map((l, idx) => {
+                                                const fechaL = l.fecha ? new Date(l.fecha).toLocaleDateString('es-ES') : (l.creadoEn ? new Date(l.creadoEn).toLocaleDateString('es-ES') : '-');
+                                                const tipoLabel = l.tipo === 'positiva' ? 'Positiva' : l.tipo === 'negativa' ? 'Negativa' : 'Mejora';
+                                                const tipoVariant = l.tipo === 'positiva' ? 'success' : l.tipo === 'negativa' ? 'danger' : 'info';
+                                                return (
+                                                    <tr key={l.id || idx}>
+                                                        <td style={{ whiteSpace: 'nowrap' }}>{fechaL}</td>
+                                                        <td><strong>{l.titulo || '(Sin título)'}</strong></td>
+                                                        <td>{l.categoria || '-'}</td>
+                                                        <td><Badge variant={tipoVariant}>{tipoLabel}</Badge></td>
+                                                        <td>{l.autorNombre || '-'}</td>
+                                                        <td style={{ whiteSpace: 'pre-wrap' }}>{l.descripcion || '-'}</td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </Table>
+                                </div>
+                            </>
+                        );
+                    })()}
 
                     {mostrarAsistenteIA && (
                         <>
                             <hr className="my-4" />
 
                             {/* ── ASISTENTE (sin API; ventana emergente configurable en /admin) ── */}
-                            <h5 className="mb-3 text-primary">
-                                <span className="me-2" role="img" aria-label="asistente">🤖</span>
-                                Asistente {nombreAsistente}
+                            <h5 className="mb-3 text-primary d-flex align-items-center">
+                                <img
+                                    src={`${process.env.PUBLIC_URL || ''}/img/goru-avatar.png`}
+                                    alt={nombreAsistente}
+                                    width={28}
+                                    height={28}
+                                    style={{ objectFit: 'cover', borderRadius: '50%' }}
+                                    className="me-2"
+                                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                                />
+                                <span className="avatar-fallback me-2" role="img" aria-label="asistente" style={{ display: 'none' }}>🤖</span>
+                                {nombreAsistente}
                             </h5>
                             <Alert variant="light" className="border mb-4">
                                 <p className="mb-2 small">
@@ -1043,24 +1106,33 @@ const InformeAvanceModal = ({
             <Modal show={mostrarAsistenteIA && showIaPlanModal} onHide={() => setShowIaPlanModal(false)} size="lg" centered backdrop="static">
                 <Modal.Header closeButton>
                     <Modal.Title className="d-flex align-items-center">
-                        <span className="me-2" role="img" aria-label="asistente">🤖</span>
-                        ¿Qué hacemos ahora?
+                        <img
+                            src={`${process.env.PUBLIC_URL || ''}/img/goru-avatar.png`}
+                            alt={nombreAsistente}
+                            width={24}
+                            height={24}
+                            style={{ objectFit: 'cover', borderRadius: '50%' }}
+                            className="me-2"
+                            onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                        />
+                        <span className="avatar-fallback me-2" role="img" aria-label="asistente" style={{ display: 'none' }}>🤖</span>
+                        {nombreAsistente} — ¿Qué hacemos ahora?
                     </Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     <Alert variant="info" className="small">
-                        Si NOVA no se abrió antes, usá el botón de abajo (vuelve a abrir la ventana y copiar instrucción + volcado).
+                        Si {nombreAsistente} no se abrió antes, usá el botón de abajo (vuelve a abrir la ventana y copiar instrucción + volcado).
                         Pegá la respuesta del asistente en el cuadro; queda guardada al pulsar &quot;Guardar informe&quot; en la
                         ventana principal del informe.
                     </Alert>
                     <div className="d-flex flex-wrap gap-2 mb-3">
                         <Button variant="outline-primary" size="sm" type="button" onClick={handleReabrirNovaPlan}>
                             <i className="bi bi-box-arrow-up-right me-1" aria-hidden />
-                            Abrir NOVA y copiar contexto otra vez
+                            Abrir {nombreAsistente} y copiar contexto otra vez
                         </Button>
                     </div>
                     <Form.Group className="mb-0">
-                        <Form.Label className="fw-bold">Sugerencias de NOVA (editables)</Form.Label>
+                        <Form.Label className="fw-bold">Sugerencias de {nombreAsistente} (editables)</Form.Label>
                         <Form.Control
                             as="textarea"
                             rows={12}

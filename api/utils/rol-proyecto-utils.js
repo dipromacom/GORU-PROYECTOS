@@ -1,6 +1,6 @@
 // utils/rol-proyecto-utils.js
 
-const { RolProyecto, PermisoProyecto, UsuarioProyecto, Usuario, Proyecto, Persona } = require('../models/index');
+const { RolProyecto, PermisoProyecto, UsuarioProyecto, Usuario, Proyecto, Persona, Empresa } = require('../models/index');
 const { Op } = require('sequelize');
 const ColabConfigUtils = require('./config-colaboradores-proyecto-utils');
 // const logger = require('../logger/logger'); // Asumiendo que tienes logger y path importados
@@ -182,12 +182,19 @@ const getUsuariosProyecto = async (proyectoId) => {
             {
                 model: Usuario,
                 as: 'Usuario',
-                attributes: ['id', 'username'],
-                include: [{
-                    model: Persona,
-                    as: 'Persona',
-                    attributes: ['nombre', 'apellido'],
-                }],
+                attributes: ['id', 'username', 'empresa'],
+                include: [
+                    {
+                        model: Persona,
+                        as: 'Persona',
+                        attributes: ['nombre', 'apellido', 'empresa'],
+                    },
+                    {
+                        model: Empresa,
+                        as: 'Empresa',
+                        attributes: ['id', 'nombre'],
+                    }
+                ],
             },
             {
                 model: RolProyecto,

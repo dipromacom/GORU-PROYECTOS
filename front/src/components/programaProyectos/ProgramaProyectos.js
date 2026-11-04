@@ -267,19 +267,28 @@ function ProgramaProyectos({
 
     // Cargar disponibles cuando se abre el modal
     const handleAbrirAgregar = () => {
+        dispatch(programaActions.getProyectosPrograma(programaId));
         dispatch(programaActions.getProyectosDisponibles(programaId));
         setShowAgregar(true);
     };
 
     const handleAgregar = (proyectoId) => {
         dispatch(programaActions.asignarProyecto(programaId, proyectoId));
-        setShowAgregar(false);
+        // Recargar listas para reflejar cambios
+        setTimeout(() => {
+            dispatch(programaActions.getProyectosPrograma(programaId));
+            dispatch(programaActions.getProyectosDisponibles(programaId));
+        }, 300);
     };
 
     const handleConfirmarEliminar = () => {
         if (proyectoAEliminar) {
             dispatch(programaActions.desasignarProyecto(proyectoAEliminar.id, programaId));
             setProyectoAEliminar(null);
+            setTimeout(() => {
+                dispatch(programaActions.getProyectosPrograma(programaId));
+                dispatch(programaActions.getProyectosDisponibles(programaId));
+            }, 300);
         }
     };
 

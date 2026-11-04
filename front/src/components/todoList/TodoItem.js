@@ -3,11 +3,12 @@ import './TodoItem.css';
 import { CriticalBadgeFromText } from '../badge/Badge';
 import { useState } from 'react';
 import moment from 'moment';
+import RegistrarTiempoModal from '../timesheet/RegistrarTiempoModal';
 
 const TodoItem = ({
     id, title, description, prioridad, interesado, label, done,
     onComplete, dueDate, duedate, onDelete, enableCheck, interesadoId,
-    close, cerrado, setTaskFilter
+    close, cerrado, setTaskFilter, proyectoId, usuarioId, nombreUsuario
     , closeDate: taskCloseDate
     , observacion: taskObservacion
 }) => {
@@ -16,6 +17,7 @@ const TodoItem = ({
     const [showModal, setShowModal] = useState(false);
     const [closeDate, setCloseDate] = useState("");
     const [observacion, setObservacion] = useState("");
+    const [showTimeModal, setShowTimeModal] = useState(false);
 
     const handleOpenModal = () => setShowModal(true);
     const handleCloseModal = () => {
@@ -105,6 +107,16 @@ const TodoItem = ({
                         </div>
 
                         {/* 🔹 Botón cerrar tarea */}
+                        {proyectoId && (
+                            <Button
+                                variant="outline-primary"
+                                size="sm"
+                                className="ml-2"
+                                onClick={() => setShowTimeModal(true)}
+                            >
+                                <i className="bi bi-clock me-1" />Registrar tiempo
+                            </Button>
+                        )}
                         {!disableActions && (
                             <Button
                                 variant={close ? "secondary" : "outline-success"}
@@ -192,6 +204,18 @@ const TodoItem = ({
                     </Button>
                 </Modal.Footer>
             </Modal>
+
+            {showTimeModal && proyectoId && (
+                <RegistrarTiempoModal
+                    show={showTimeModal}
+                    onClose={() => setShowTimeModal(false)}
+                    proyectoId={proyectoId}
+                    usuarioId={usuarioId}
+                    nombreUsuario={nombreUsuario}
+                    onRegistrado={() => setShowTimeModal(false)}
+                    taskId={id}
+                />
+            )}
         </>
     );
 };

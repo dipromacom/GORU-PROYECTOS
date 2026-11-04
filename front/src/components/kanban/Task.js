@@ -17,7 +17,8 @@ const Task = ({
     interesados = [], // <-- recibimos interesados desde Column
     cerrado,
     requestCloseTask,
-    ejecutado
+    ejecutado,
+    onRegistrarTiempo
 }) => {
 
     // Función para manejar cambio de fecha límite
@@ -89,6 +90,16 @@ const Task = ({
         if (cerrado || !task) return null;
         return (
             <ButtonGroup className={`${cardHovered ? 'visible' : 'invisible'}`} aria-label="actions">
+                {onRegistrarTiempo && task?.id && !cerrado && (
+                    <Button
+                        variant="outline-primary"
+                        size="sm"
+                        onClick={(e) => { e.stopPropagation(); onRegistrarTiempo(task); }}
+                        title="Registrar tiempo"
+                    >
+                        <i className="bi bi-clock"></i>
+                    </Button>
+                )}
                 {/* Botón de Cierre (Solo si es ejecutado y no está cerrada) */}
                 {ejecutado && !isClosed && (
                     <Button
@@ -133,7 +144,7 @@ const Task = ({
             style={{ borderLeft: isOverdue ? '3px solid #dc3545' : undefined }}
         >
             <Card.Body>
-                {(!isEditing && !cerrado) && <div className="float-right">{renderMenu()}</div>}
+                {(!isEditing && !cerrado) && <div className="float-right d-flex align-items-center">{onRegistrarTiempo && task?.id && <Button variant="link" size="sm" className="p-0 me-1 text-primary" title="Registrar tiempo" onClick={(e) => { e.stopPropagation(); onRegistrarTiempo(task); }}><i className="bi bi-clock"></i></Button>}{renderMenu()}</div>}
                 <div className="d-flex flex-column">
                     <div className="flex-fill">
                         {isEditing || autoFocus ? renderEditingInput() : <p style={{ userSelect: "none" }}>{task?.content}</p>}

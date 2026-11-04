@@ -660,7 +660,7 @@ function AdminPlatform({ user }) {
                                                             onChange={(ev) =>
                                                                 setIaDraft((p) => ({ ...p, popup_nombre: ev.target.value }))
                                                             }
-                                                            placeholder="Ej. ESPRO, Asistente IA"
+                                                            placeholder="Ej. NOVA, Asistente IA"
                                                         />
                                                     </Form.Group>
                                                 </Col>

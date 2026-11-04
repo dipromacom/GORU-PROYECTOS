@@ -1318,7 +1318,7 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                         </>
                                     )}
                                     {puede(PermProy.LECCIONES_VER) && (
-                                        <Nav.Item><Nav.Link eventKey="leccionesAprendidas">Lecciones Aprendidas</Nav.Link></Nav.Item>
+                                        <Nav.Item style={{ display: 'none' }}><Nav.Link eventKey="leccionesAprendidas">Lecciones Aprendidas</Nav.Link></Nav.Item>
                                     )}
                                 </Nav>
                             </div>
@@ -1393,6 +1393,19 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                             popupNombre={iaConfig.popup_nombre}
                                             compact
                                         />
+                                    )}
+
+                                    {puede(PermProy.LECCIONES_VER) && (
+                                        <div className="mt-4">
+                                            <h5 className="mb-3">Lecciones Aprendidas</h5>
+                                            <LeccionesAprendidas
+                                                proyectoId={numericId}
+                                                lecciones={leccionesAprendidas}
+                                                puedeGestionar={puede(PermProy.LECCIONES_GEST)}
+                                                onChange={setLeccionesAprendidas}
+                                                cerrado={cerrado}
+                                            />
+                                        </div>
                                     )}
 
                                     {!esPrograma && (
@@ -2597,12 +2610,12 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                                 <option value="null">Todas</option>
                                             </select>
                                         </div>
-                                        <TodoList setTaskFilter={setTaskFilter} toDo={todo} persona={persona} addTaskCallback={task => addTaskHandler(task)} interesado={interesado} markAsDoneCallback={(id, closeDate, observacion) => doneTask(id, closeDate, observacion)} cerrado={cerrado} ejecutado={ejecutado} onPerformanceChange={setDesempenoValue}></TodoList>
+                                        <TodoList setTaskFilter={setTaskFilter} toDo={todo} persona={persona} usuario={usuario} addTaskCallback={task => addTaskHandler(task)} interesado={interesado} markAsDoneCallback={(id, closeDate, observacion) => doneTask(id, closeDate, observacion)} cerrado={cerrado} ejecutado={ejecutado} onPerformanceChange={setDesempenoValue} proyectoId={numericId}></TodoList>
                                     </div>
                                 </Tab.Pane>
                                 <Tab.Pane eventKey="project-management">
                                     {tipoProyecto && tipoProyecto.toString() === TIPO_PROYECTO_AGIL || tipoProyecto && tipoProyecto.toString() === TIPO_PROYECTO_HIBRIDO
-                                        ? <Kanban interesados={interesado} cerrado={cerrado} ejecutado={ejecutado} onPerformanceChange={setDesempenoValue} />
+                                        ? <Kanban interesados={interesado} cerrado={cerrado} ejecutado={ejecutado} onPerformanceChange={setDesempenoValue} projectId={numericId} usuario={usuario} />
                                         : <p>El tipo de proyecto no es apto para usar el Kanban</p>
                                     }
                                 </Tab.Pane>

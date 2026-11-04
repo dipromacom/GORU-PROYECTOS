@@ -4,7 +4,7 @@
  */
 const { ConfigIa } = require('../models/index');
 
-const DEFAULT_POPUP_NOMBRE = 'Asistente IA';
+const DEFAULT_POPUP_NOMBRE = 'NOVA';
 const DEFAULT_POPUP_URL = '';
 
 /**

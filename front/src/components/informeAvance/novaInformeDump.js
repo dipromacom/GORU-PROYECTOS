@@ -430,8 +430,22 @@ export function buildNovaStructuredDump(p, options = {}) {
         push('Historial cambios de estado (últimos)', lines.join('\n'));
     }
 
-    if (leccionesAprendidas && String(leccionesAprendidas).trim()) {
-        push('Lecciones aprendidas (si el proyecto está cerrado en GORU)', trunc(leccionesAprendidas, 3500));
+    if (leccionesAprendidas) {
+        if (Array.isArray(leccionesAprendidas) && leccionesAprendidas.length > 0) {
+            const lines = leccionesAprendidas.slice(0, 40).map((l, i) => {
+                const fecha = l.fecha ? fmtDate(l.fecha) : (l.creadoEn ? fmtDate(l.creadoEn) : '—');
+                const titulo = l.titulo || '(Sin título)';
+                const tipo = l.tipo === 'positiva' ? 'Positiva' : l.tipo === 'negativa' ? 'Negativa' : (l.tipo === 'mejora' ? 'Mejora' : (l.tipo || '—'));
+                const cat = l.categoria || '—';
+                const autor = l.autorNombre || '—';
+                const desc = trunc(l.descripcion, 400);
+                return `${i + 1}. [${fecha}] ${titulo} | Tipo: ${tipo} | Cat: ${cat} | Autor: ${autor}${desc ? ` | ${desc}` : ''}`;
+            });
+            if (leccionesAprendidas.length > 40) lines.push(`… (+${leccionesAprendidas.length - 40} lecciones más)`);
+            push('Lecciones aprendidas (levantadas hasta el informe)', lines.join('\n'));
+        } else if (typeof leccionesAprendidas === 'string' && leccionesAprendidas.trim()) {
+            push('Lecciones aprendidas (si el proyecto está cerrado en GORU)', trunc(leccionesAprendidas, 3500));
+        }
     }
 
     push('Conclusiones (borrador del informe)', formData?.conclusiones?.trim() || '(vacío)');

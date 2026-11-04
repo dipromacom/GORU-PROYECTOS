@@ -160,10 +160,14 @@ router.get('/proyecto/:proyectoId/control-cambio', solicitudCambioController.get
 
 // Programa
 router.get('/proyecto/:id/programa/proyectos', ProgramaController.getProyectosDelPrograma);
+router.get('/proyecto/:programaId/programa/proyectos', ProgramaController.getProyectosDelPrograma);
 router.get('/proyecto/:id/programa/disponibles', ProgramaController.getProyectosDisponibles);
+router.get('/proyecto/:programaId/programa/disponibles', ProgramaController.getProyectosDisponibles);
 router.get('/proyecto/:id/programa/resumen-agregado', ProgramaController.getResumenAgregadoPrograma);
 router.post('/proyecto/:id/programa/asignar', ProgramaController.asignarProyecto);
+router.post('/proyecto/:programaId/programa/asignar', ProgramaController.asignarProyecto);
 router.delete('/proyecto/:proyectoId/programa', ProgramaController.desasignarProyecto);
+router.delete('/proyecto/:id/programa', ProgramaController.desasignarProyecto);
 
 // Lecciones Aprendidas (Punto 14)
 router.get('/proyecto/:id/lecciones', LeccionController.getLecciones);

@@ -114,12 +114,14 @@ function RegistrarTiempoModal({
         }
 
         const targetId = paraId ? parseInt(paraId, 10) : null;
+        const selectedTask = Array.isArray(tareas) ? tareas.find(t => String(t.id) === String(actividadId)) : null;
         const payload = {
             entries: [{
                 task_id: actividadId,
                 project_id: parseInt(proyectoId, 10),
                 fecha: moment(fecha).format('YYYY-MM-DD'),
                 horas: h,
+                task_type: selectedTask?.task_type || 'gantt',
             }],
         };
         if (targetId && String(targetId) !== String(usuarioActual && usuarioActual.id)) {

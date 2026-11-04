@@ -7,7 +7,7 @@ import { DotLottieReact } from '@lottiefiles/dotlottie-react';
 import { ProgressBar, Row, Col } from "react-bootstrap";
 import moment from "moment";
 
-const TodoList = ({ toDo = [], persona, usuario, setToDos, enableCheck = true, setTaskFilter, addTaskCallback, markAsDoneCallback, interesado, ejecutado, cerrado, onPerformanceChange = () => { } }) => {
+const TodoList = ({ toDo = [], persona, usuario, setToDos, enableCheck = true, setTaskFilter, addTaskCallback, markAsDoneCallback, interesado, ejecutado, cerrado, onPerformanceChange = () => { }, projectId, proyectoId }) => {
     const [labels, setLabels] = useState([])
 
     const markAsDone = (id, closeDate, observacion) => {
@@ -123,6 +123,9 @@ const TodoList = ({ toDo = [], persona, usuario, setToDos, enableCheck = true, s
                                     forceVisible // 🔹 nueva prop para evitar estilos raros
                                     cerrado={cerrado}
                                     setTaskFilter={setTaskFilter}
+                                    proyectoId={projectId || proyectoId}
+                                    usuarioId={usuario?.id}
+                                    nombreUsuario={usuario?.username || persona?.nombre}
                                 />
                             </li>
                         ))}

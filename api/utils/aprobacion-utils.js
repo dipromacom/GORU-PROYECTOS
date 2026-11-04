@@ -236,14 +236,14 @@ const emitirVotoAprobacion = async ({
     }
 
     // Buscar firmante
-    const firmante = solicitud.Firmantes.find(f => f.usuario_id === usuarioId);
+    const firmante = solicitud.Firmantes.find(f => String(f.usuario_id) === String(usuarioId));
     if (!firmante) {
         const err = new Error('Usted no está considerado como firmante en esta solicitud.');
         err.statusCode = 403;
         throw err;
     }
 
-    if (firmante.estado_voto !== 'PENDIENTE') {
+    if (firmante.estado_voto && firmante.estado_voto !== 'PENDIENTE') {
         const err = new Error('Usted ya ha emitido su voto para esta solicitud.');
         err.statusCode = 400;
         throw err;
