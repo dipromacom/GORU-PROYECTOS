@@ -28,6 +28,7 @@ const buildEntryList = (entriesMap, onlyPositive) => {
             project_id: item.project_id,
             fecha: dateStr,
             horas,
+            task_type: item.task_type || 'gantt',
         });
     });
     return list;

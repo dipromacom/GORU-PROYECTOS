@@ -110,6 +110,22 @@ const AprobacionesList = ({ proyectoId, projectDetail, usuario, isAdmin }) => {
         }
     };
 
+    /**
+     * Explica por qué el usuario no puede votar una solicitud abierta.
+     */
+    const getMotivoNoVoto = (sol, esFirmante, miFirma) => {
+        if (sol.estado !== 'EN_PROCESO') {
+            return 'La solicitud ya está cerrada; no admite más votos.';
+        }
+        if (!esFirmante) {
+            return 'Usted no está asignado como firmante en esta solicitud.';
+        }
+        if (miFirma && miFirma.estado_voto !== 'PENDIENTE') {
+            return 'Usted ya emitió su voto en esta solicitud.';
+        }
+        return 'Su voto no está disponible para esta solicitud.';
+    };
+
     const stats = {
         total: (solicitudes || []).length,
         enProceso: (solicitudes || []).filter(function (s) { return s.estado === 'EN_PROCESO'; }).length,
@@ -240,6 +256,31 @@ const AprobacionesList = ({ proyectoId, projectDetail, usuario, isAdmin }) => {
                                             <span className="font-weight-bold">{aprobadosCount}/{totalFirmantes} Aprobados</span>
                                             {rechazadosCount > 0 && <span className="text-danger ml-1">({rechazadosCount} Rechazo)</span>}
                                         </span>
+                                        {puedoVotar && (
+                                            <span
+                                                className="d-flex align-items-center mr-3"
+                                                onClick={(e) => e.stopPropagation()}
+                                            >
+                                                <Badge variant="warning" className="mr-2">
+                                                    <i className="bi bi-pencil-square mr-1"></i>Tu firma pendiente
+                                                </Badge>
+                                                <Button
+                                                    size="sm"
+                                                    variant="success"
+                                                    className="mr-2"
+                                                    onClick={() => handleAbrirVotar(sol, 'APROBADO')}
+                                                >
+                                                    <i className="bi bi-check2-circle mr-1"></i>Aprobar
+                                                </Button>
+                                                <Button
+                                                    size="sm"
+                                                    variant="danger"
+                                                    onClick={() => handleAbrirVotar(sol, 'RECHAZADO')}
+                                                >
+                                                    <i className="bi bi-x-circle mr-1"></i>Rechazar
+                                                </Button>
+                                            </span>
+                                        )}
                                         {getBadgeEstado(sol.estado)}
                                         <i className={'bi ml-3 ' + (isExpanded ? 'bi-chevron-up' : 'bi-chevron-down')}></i>
                                     </div>
@@ -272,6 +313,14 @@ const AprobacionesList = ({ proyectoId, projectDetail, usuario, isAdmin }) => {
                                                 <small className="text-muted font-weight-bold d-block text-uppercase">Instrucciones / Descripción:</small>
                                                 <p className="mb-0 mt-1">{sol.descripcion}</p>
                                             </div>
+                                        )}
+
+                                        {/* Motivo cuando el usuario no puede votar */}
+                                        {!puedoVotar && sol.estado === 'EN_PROCESO' && (
+                                            <Alert variant="light" className="py-2 small border">
+                                                <i className="bi bi-info-circle mr-2"></i>
+                                                {getMotivoNoVoto(sol, esFirmante, miFirma)}
+                                            </Alert>
                                         )}
 
                                         {/* Panel de votación */}

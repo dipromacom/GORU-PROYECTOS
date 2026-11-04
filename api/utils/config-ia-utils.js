@@ -2,7 +2,7 @@
  * Utils para la configuración global del asistente de IA (Punto 15).
  * Tabla singleton config_ia (id = 1).
  */
-const { ConfigIa } = require('../models/index');
+const { ConfigIa, Usuario, Empresa } = require('../models/index');
 
 const DEFAULT_POPUP_NOMBRE = 'NOVA';
 const DEFAULT_POPUP_URL = '';
@@ -70,6 +70,51 @@ async function getConfigPublica() {
 }
 
 /**
+ * Configuración efectiva de IA para un usuario concreto.
+ *
+ * Precedencia (Punto 15 – IA por empresa):
+ *   ia_habilitada = global (config_ia.ia_habilitada) AND empresa.ia_habilitada
+ *
+ * - Si el usuario no tiene empresa asignada, solo aplica el switch global.
+ * - Si la columna empresa.ia_habilitada aún no existe (migración pendiente),
+ *   se asume `true` para no romper la carga.
+ *
+ * @param {number|null} usuarioId
+ */
+async function getConfigPublicaParaUsuario(usuarioId) {
+    const base = await getConfigPublica();
+    const globalHabilitada = base.ia_habilitada !== false;
+    let empresaHabilitada = true;
+    let empresaId = null;
+
+    if (usuarioId) {
+        try {
+            const usuario = await Usuario.findByPk(usuarioId, { attributes: ['id', 'empresa'] });
+            if (usuario && usuario.empresa) {
+                empresaId = usuario.empresa;
+                const empresa = await Empresa.findByPk(empresaId, {
+                    attributes: ['id', 'ia_habilitada'],
+                });
+                if (empresa) {
+                    empresaHabilitada = empresa.ia_habilitada !== false;
+                }
+            }
+        } catch (e) {
+            // Migración no ejecutada o empresa inexistente: no bloquear la IA.
+            empresaHabilitada = true;
+        }
+    }
+
+    return {
+        ...base,
+        ia_global_habilitada: globalHabilitada,
+        ia_empresa_habilitada: empresaHabilitada,
+        empresa_id: empresaId,
+        ia_habilitada: globalHabilitada && empresaHabilitada,
+    };
+}
+
+/**
  * Normaliza y valida la URL del popup. Cadena vacía = sin popup configurado.
  * @param {*} url
  * @returns {string}
@@ -124,6 +169,7 @@ module.exports = {
     ensureRow,
     getConfigPlain,
     getConfigPublica,
+    getConfigPublicaParaUsuario,
     updateConfig,
     DEFAULT_POPUP_NOMBRE,
     DEFAULT_POPUP_URL,

@@ -131,6 +131,7 @@ const buildEntriesMap = (entries) => {
             estado: e.estado,
             fecha_envio: e.fecha_envio,
             project_id: e.project_id,
+            task_type: e.task_type || 'gantt',
         };
     });
     return map;

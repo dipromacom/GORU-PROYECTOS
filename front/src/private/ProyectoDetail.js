@@ -164,10 +164,13 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
     // Punto 1 + 15: el asistente solo se muestra en planes pagados y si la IA está habilitada globalmente.
     const mostrarAsistenteIA = iaConfig.ia_habilitada !== false && !isPersonalOnlyPlanUser(usuario);
 
-    // Punto 14: permite abrir una pestaña concreta vía ?tab= (p. ej. al cerrar el proyecto → lecciones).
+    // Punto 14: permite abrir una pestaña concreta vía ?tab=.
+    // "leccionesAprendidas" se integró dentro de Datos Generales, por lo que
+    // los enlaces antiguos se redirigen ahí en lugar de dejar la vista vacía.
     const tabDesdeUrl = (search = '') => {
         try {
-            return new URLSearchParams(search).get('tab');
+            const tab = new URLSearchParams(search).get('tab');
+            return tab === 'leccionesAprendidas' ? 'general' : tab;
         } catch (e) {
             return null;
         }
@@ -1316,9 +1319,6 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                                 <Nav.Item><Nav.Link eventKey="pizarra">Pizarra</Nav.Link></Nav.Item>
                                             )}
                                         </>
-                                    )}
-                                    {puede(PermProy.LECCIONES_VER) && (
-                                        <Nav.Item style={{ display: 'none' }}><Nav.Link eventKey="leccionesAprendidas">Lecciones Aprendidas</Nav.Link></Nav.Item>
                                     )}
                                 </Nav>
                             </div>
@@ -2635,6 +2635,7 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                     <Tab.Pane eventKey="proyectos-programa">
                                         <ProgramaProyectos
                                             programaId={projectId}
+                                            programaNombre={projectDetail?.nombre || ''}
                                             cerrado={cerrado}
                                         />
                                     </Tab.Pane>
@@ -2932,15 +2933,6 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                         }
                                     </div>
                                 </Tab.Pane>
-                                <Tab.Pane eventKey="leccionesAprendidas">
-                                    <LeccionesAprendidas
-                                        proyectoId={numericId}
-                                        lecciones={leccionesAprendidas}
-                                        puedeGestionar={puede(PermProy.LECCIONES_GEST)}
-                                        onChange={setLeccionesAprendidas}
-                                        cerrado={cerrado}
-                                    />
-                                </Tab.Pane>
                             </Tab.Content>
                         </div>
                     </Tab.Container>
@@ -3007,3 +2999,4 @@ const mapStateToProps = state => ({
 });
 
 export default connect(mapStateToProps)(ProyectoDetail);
+

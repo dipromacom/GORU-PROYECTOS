@@ -11,15 +11,18 @@ moment.locale('es');
 
 function Timesheet({ user, tasks, entries, loading, saving, submitting, alertMessage, dispatch }) {
     const [currentDate, setCurrentDate] = useState(moment());
-    const [viewMode, setViewMode] = useState('month'); // 'month' | 'week'
+    const [viewMode, setViewMode] = useState('month'); // 'day' | 'week' | 'month'
     const [collapsedProjects, setCollapsedProjects] = useState({});
     const [collapsedGroups, setCollapsedGroups] = useState({});
     const [showConfirmModal, setShowConfirmModal] = useState(false);
 
-    // Rango de fechas según modo de vista (Mes o Semana)
+    // Rango de fechas según modo de vista (Día, Semana o Mes)
     const { startDate, endDate, daysArray } = useMemo(() => {
         let start, end;
-        if (viewMode === 'week') {
+        if (viewMode === 'day') {
+            start = currentDate.clone().startOf('day');
+            end = currentDate.clone().endOf('day');
+        } else if (viewMode === 'week') {
             start = currentDate.clone().startOf('isoWeek');
             end = currentDate.clone().endOf('isoWeek');
         } else {
@@ -52,13 +55,16 @@ function Timesheet({ user, tasks, entries, loading, saving, submitting, alertMes
         return () => dispatch(timesheetActions.clean());
     }, [dispatch]);
 
+    const viewStep = viewMode === 'day' ? 'day' : viewMode === 'week' ? 'week' : 'month';
+    const viewLabel = viewMode === 'day' ? 'Día' : viewMode === 'week' ? 'Semana' : 'Mes';
+
     // Navegación temporal
     const handlePrev = () => {
-        setCurrentDate(prev => prev.clone().subtract(1, viewMode === 'week' ? 'week' : 'month'));
+        setCurrentDate(prev => prev.clone().subtract(1, viewStep));
     };
 
     const handleNext = () => {
-        setCurrentDate(prev => prev.clone().add(1, viewMode === 'week' ? 'week' : 'month'));
+        setCurrentDate(prev => prev.clone().add(1, viewStep));
     };
 
     const handleToday = () => {
@@ -105,7 +111,9 @@ function Timesheet({ user, tasks, entries, loading, saving, submitting, alertMes
         dispatch(timesheetActions.updateEntry(key, {
             horas: numVal,
             estado: current?.estado || 'borrador',
-            project_id: projectId
+            project_id: projectId,
+            // Conservar el tipo de tarea (gantt / tarea / kanban) para no degradarlo a 'gantt'.
+            task_type: task?.task_type || current?.task_type || 'gantt'
         }));
     };
 
@@ -223,7 +231,7 @@ function Timesheet({ user, tasks, entries, loading, saving, submitting, alertMes
                         ) : (
                             <i className="bi bi-send-check me-2" />
                         )}
-                        Enviar {viewMode === 'week' ? 'Semana' : 'Mes'} ({totalPeriodHours.toFixed(1)}h)
+                        Enviar {viewLabel} ({totalPeriodHours.toFixed(1)}h)
                     </Button>
                 </div>
             </div>
@@ -241,9 +249,11 @@ function Timesheet({ user, tasks, entries, loading, saving, submitting, alertMes
                         <i className="bi bi-chevron-left" />
                     </Button>
                     <span className="timesheet-period-label">
-                        {viewMode === 'week'
-                            ? `Semana ${currentDate.isoWeek()} - ${currentDate.format('MMMM YYYY')}`
-                            : currentDate.format('MMMM YYYY')}
+                        {viewMode === 'day'
+                            ? currentDate.format('dddd D [de] MMMM YYYY')
+                            : viewMode === 'week'
+                                ? `Semana ${currentDate.isoWeek()} - ${currentDate.format('MMMM YYYY')}`
+                                : currentDate.format('MMMM YYYY')}
                     </span>
                     <Button variant="outline-primary" size="sm" onClick={handleNext} title="Periodo siguiente">
                         <i className="bi bi-chevron-right" />
@@ -259,13 +269,21 @@ function Timesheet({ user, tasks, entries, loading, saving, submitting, alertMes
                             <span className="text-muted small d-block">Horas Registradas</span>
                             <span className="timesheet-hours-total">{totalPeriodHours.toFixed(2)}h</span>
                         </div>
-                        <div className="border-start ps-3">
-                            <span className="text-muted small d-block">Días Laborables</span>
-                            <span className="fw-bold text-secondary">{laborDaysCount} días</span>
-                        </div>
+                        {viewMode !== 'day' && (
+                            <div className="border-start ps-3">
+                                <span className="text-muted small d-block">Días Laborables</span>
+                                <span className="fw-bold text-secondary">{laborDaysCount} días</span>
+                            </div>
+                        )}
                     </div>
 
                     <ButtonGroup className="timesheet-view-toggle">
+                        <Button
+                            variant={viewMode === 'day' ? 'primary' : 'outline-secondary'}
+                            onClick={() => setViewMode('day')}
+                        >
+                            Día
+                        </Button>
                         <Button
                             variant={viewMode === 'week' ? 'primary' : 'outline-secondary'}
                             onClick={() => setViewMode('week')}
@@ -305,6 +323,9 @@ function Timesheet({ user, tasks, entries, loading, saving, submitting, alertMes
                                     Proyecto / Actividad
                                 </th>
                                 <th className="timesheet-th-effort">
+                                    Asignado
+                                </th>
+                                <th className="timesheet-th-effort">
                                     Esfuerzo Restante
                                 </th>
                                 {daysArray.map((d) => {
@@ -333,7 +354,7 @@ function Timesheet({ user, tasks, entries, loading, saving, submitting, alertMes
                                     <React.Fragment key={proj.id}>
                                         {/* Fila de Proyecto */}
                                         <tr className="timesheet-row-project">
-                                            <td className="timesheet-td-activity" colSpan={2}>
+                                            <td className="timesheet-td-activity" colSpan={3}>
                                                 <span
                                                     className="timesheet-tree-toggle"
                                                     onClick={() => toggleProject(proj.id)}
@@ -354,7 +375,7 @@ function Timesheet({ user, tasks, entries, loading, saving, submitting, alertMes
                                                     return (
                                                         <React.Fragment key={grp.id}>
                                                             <tr className="timesheet-row-group">
-                                                                <td className="timesheet-td-activity ps-4" colSpan={2}>
+                                                                <td className="timesheet-td-activity ps-4" colSpan={3}>
                                                                     <span
                                                                         className="timesheet-tree-toggle"
                                                                         onClick={() => toggleGroup(grp.id)}
@@ -395,7 +416,7 @@ function Timesheet({ user, tasks, entries, loading, saving, submitting, alertMes
                 <Modal.Body>
                     <p>
                         Está a punto de enviar <strong>{totalPeriodHours.toFixed(2)} horas</strong> registradas para el periodo{' '}
-                        <strong>{viewMode === 'week' ? `Semana ${currentDate.isoWeek()} de ${currentDate.format('MMMM YYYY')}` : currentDate.format('MMMM YYYY')}</strong>.
+                        <strong>{viewMode === 'day' ? currentDate.format('dddd D [de] MMMM YYYY') : viewMode === 'week' ? `Semana ${currentDate.isoWeek()} de ${currentDate.format('MMMM YYYY')}` : currentDate.format('MMMM YYYY')}</strong>.
                     </p>
                     <Alert variant="warning" className="small mb-0">
                         <i className="bi bi-exclamation-triangle-fill me-2" />
@@ -417,6 +438,9 @@ function Timesheet({ user, tasks, entries, loading, saving, submitting, alertMes
     // Función auxiliar para renderizar una fila de tarea
     function renderTaskRow(task, projectId, indentLevel = 4) {
         const esfuerzoRestante = task.esfuerzoRestante !== undefined ? task.esfuerzoRestante : task.duration * 8;
+        const esfuerzoAsignado = task.esfuerzoAsignadoUsuario !== undefined && task.esfuerzoAsignadoUsuario !== null
+            ? Number(task.esfuerzoAsignadoUsuario)
+            : (task.duration || 0) * 8;
         const isCompleted = task.progress >= 100 || esfuerzoRestante <= 0;
 
         return (
@@ -424,6 +448,12 @@ function Timesheet({ user, tasks, entries, loading, saving, submitting, alertMes
                 <td className={`timesheet-td-activity ps-${indentLevel}`}>
                     <i className="bi bi-pin-angle text-muted me-2" />
                     <span className="fw-medium">{task.name}</span>
+                </td>
+                <td className="text-center">
+                    <span className="timesheet-assigned-badge">
+                        <i className="bi bi-bullseye" />
+                        {esfuerzoAsignado.toFixed(1)}h
+                    </span>
                 </td>
                 <td className="text-center">
                     <span className={`timesheet-effort-badge ${isCompleted ? 'completed' : esfuerzoRestante < 5 ? 'critical' : ''}`}>

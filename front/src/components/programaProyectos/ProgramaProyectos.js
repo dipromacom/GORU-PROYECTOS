@@ -85,7 +85,7 @@ function FilaProyecto({ proyecto, onIr, onEliminar, cerrado }) {
         <tr className="pp-fila">
             <td className="pp-col-nombre">
                 <span className="pp-nombre">{proyecto.nombre}</span>
-                {!proyecto.DirectorProyecto?.Persona  && (
+                {!proyecto.DirectorProyecto?.Persona && (
                     <span className="pp-badge-warn ms-2" title="Sin director asignado">
                         <i className="bi bi-exclamation-triangle-fill" /> Sin director
                     </span>
@@ -248,11 +248,13 @@ function AgregarProyectoModal({ show, onHide, disponibles, isLoading, onAgregar 
 function ProgramaProyectos({
     dispatch,
     programaId,
+    programaNombre,
     proyectosPrograma,
     proyectosDisponibles,
     isLoading,
     cerrado,
 }) {
+    const history = useHistory();
     const [showAgregar, setShowAgregar] = useState(false);
     const [proyectoAEliminar, setProyectoAEliminar] = useState(null);
     const [filtroEstado, setFiltroEstado] = useState("todos");
@@ -323,10 +325,23 @@ function ProgramaProyectos({
                     )}
                 </div>
                 {!cerrado && (
-                    <button className="pp-btn-agregar" onClick={handleAbrirAgregar}>
-                        <i className="bi bi-plus-lg me-1" />
-                        Agregar proyecto
-                    </button>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        <button
+                            className="pp-btn-agregar"
+                            title="Crear un proyecto nuevo asociado a este programa"
+                            onClick={() => {
+                                const nombre = encodeURIComponent(programaNombre || "");
+                                history.push(`/projects/new?modo=P&programaId=${programaId}&programaNombre=${nombre}`);
+                            }}
+                        >
+                            <i className="bi bi-plus-square me-1" />
+                            Nuevo proyecto
+                        </button>
+                        <button className="pp-btn-agregar" onClick={handleAbrirAgregar}>
+                            <i className="bi bi-plus-lg me-1" />
+                            Agregar proyecto
+                        </button>
+                    </div>
                 )}
             </div>
 

@@ -215,7 +215,8 @@ function Proyectos({ dispatch, projectList, dashboardList, endDate, startDate, d
     if (!proyecto) return;
     const modo = getCurrentMode();
     const base = modo === "A" ? "activities" : modo === "PR" ? "programs" : "projects";
-    dispatch(routesActions.goTo(`${base}/${proyecto.id}?tab=leccionesAprendidas`));
+    // Las lecciones aprendidas viven en Datos Generales del proyecto.
+    dispatch(routesActions.goTo(`${base}/${proyecto.id}`));
     setPostCloseProject(null);
   };
 

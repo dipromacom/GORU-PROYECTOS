@@ -526,6 +526,24 @@ function AdminPlatform({ user }) {
         }
     };
 
+    const handleToggleEmpresaIa = async (empresa) => {
+        // Si está deshabilitada se habilita y viceversa.
+        const nuevo = empresa.ia_habilitada === false;
+        try {
+            await putAdminEmpresa(empresa.id, { ia_habilitada: nuevo });
+            setEmpresas((prev) =>
+                prev.map((em) => (em.id === empresa.id ? { ...em, ia_habilitada: nuevo } : em))
+            );
+            toast.success(
+                nuevo
+                    ? 'IA habilitada para los usuarios de la empresa.'
+                    : 'IA deshabilitada para los usuarios de la empresa.'
+            );
+        } catch (er) {
+            toast.error(er.response && er.response.data && er.response.data.message ? er.response.data.message : er.message);
+        }
+    };
+
     const handleDeleteEmpresa = async (empresa) => {
         const confirmacion = window.confirm(`¿Está seguro que desea eliminar o desactivar la empresa "${empresa.nombre}"?`);
         if (!confirmacion) return;
@@ -819,7 +837,7 @@ function AdminPlatform({ user }) {
                                 <Card.Body className="px-3 px-md-4 py-4">
                                     <Card.Title className="blue h5 mb-3">Empresas registradas</Card.Title>
                                     <p className="text-muted small mb-3">
-                                        Visualice y edite los datos principales de las empresas disponibles en la plataforma.
+                                        Visualice y edite los datos principales de las empresas y controle el acceso al asistente de IA.
                                     </p>
                                     <div className="table-responsive">
                                         <Table striped bordered hover size="sm" className="align-middle admin-table">
@@ -830,13 +848,14 @@ function AdminPlatform({ user }) {
                                                     <th>Identificación</th>
                                                     <th>Tipo ID</th>
                                                     <th>Estado</th>
+                                                    <th>IA</th>
                                                     <th> </th>
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 {empresas.length === 0 ? (
                                                     <tr>
-                                                        <td colSpan={6} className="text-center text-muted">
+                                                        <td colSpan={7} className="text-center text-muted">
                                                             No hay empresas registradas.
                                                         </td>
                                                     </tr>
@@ -847,6 +866,17 @@ function AdminPlatform({ user }) {
                                                         <td>{em.identificacion || '—'}</td>
                                                         <td>{em.tipo_identificacion || '—'}</td>
                                                         <td>{em.activo === false ? 'Inactiva' : 'Activa'}</td>
+                                                        <td>
+                                                            <Form.Check
+                                                                type="switch"
+                                                                id={`empresa-ia-${em.id}`}
+                                                                checked={em.ia_habilitada !== false}
+                                                                onChange={() => handleToggleEmpresaIa(em)}
+                                                                label={em.ia_habilitada !== false ? 'Habilitada' : 'Deshabilitada'}
+                                                                className="mb-0"
+                                                                style={{ fontSize: '0.85rem' }}
+                                                            />
+                                                        </td>
                                                         <td className="text-nowrap">
                                                             <Button
                                                                 size="sm"

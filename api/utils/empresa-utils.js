@@ -3,6 +3,26 @@ const { Empresa } = require('../models/index');
 
 const cleanString = (value) => (typeof value === 'string' ? value.trim() : value);
 
+/**
+ * Interpreta un booleano tolerando strings ('true'/'false'/'1'/'0').
+ * Devuelve `undefined` si el valor no fue enviado (para no pisar el actual).
+ */
+const parseIaHabilitada = (value) => {
+  if (value === undefined) return undefined;
+  if (value === null || value === '') return true;
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'string') {
+    const v = value.trim().toLowerCase();
+    return v === 'true' || v === '1' || v === 'si' || v === 'sí';
+  }
+  return Boolean(value);
+};
+
+const getIaFlagFromData = (data) =>
+  parseIaHabilitada(
+    data.ia_habilitada !== undefined ? data.ia_habilitada : data.iaHabilitada
+  );
+
 const getAllEmpresa = async () => {
   const items = await Empresa.findAll();
   return items;
@@ -41,6 +61,7 @@ const existsEmpresaNombreCaseInsensitive = async (nombre, excludeId = null) => {
 
 const createEmpresa = async (data) => {
   const { tipoIdentificacion, identificacion, nombre } = data;
+  const iaHabilitada = getIaFlagFromData(data);
 
   const empresa = await Empresa.create({
     tipo_identificacion: cleanString(tipoIdentificacion) || null,
@@ -48,6 +69,7 @@ const createEmpresa = async (data) => {
     nombre: nombre.trim(),
     fecha_creacion: null,
     activo: true,
+    ia_habilitada: iaHabilitada === undefined ? true : iaHabilitada,
   });
 
   return empresa;
@@ -57,12 +79,14 @@ const updateEmpresa = async (id, data) => {
   const { tipoIdentificacion, identificacion, nombre, activo } = data;
   const empresa = await Empresa.findByPk(id);
   if (!empresa) return null;
+  const iaHabilitada = getIaFlagFromData(data);
 
   await empresa.update({
     tipo_identificacion: tipoIdentificacion !== undefined ? cleanString(tipoIdentificacion) : empresa.tipo_identificacion,
     identificacion: identificacion !== undefined ? cleanString(identificacion) : empresa.identificacion,
     nombre: nombre !== undefined ? nombre.trim() : empresa.nombre,
     activo: activo !== undefined ? activo : empresa.activo,
+    ...(iaHabilitada !== undefined ? { ia_habilitada: iaHabilitada } : {}),
   });
 
   return empresa;

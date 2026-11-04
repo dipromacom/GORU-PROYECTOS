@@ -304,10 +304,18 @@ const putConfigIa = async (req, res) => {
 /**
  * Configuración pública de IA para cualquier usuario autenticado (solo lectura).
  * Permite al frontend saber si el asistente está habilitado y qué popup abrir.
+ *
+ * Punto 15 (IA por empresa): `ia_habilitada` devuelto es el valor EFECTIVO
+ * (global AND empresa del usuario). Además se exponen los flags por separado
+ * para poder diagnosticar/prender/apagar desde el panel de administración.
  */
 const getConfigIaPublica = async (req, res) => {
     try {
-        const data = await ConfigIaUtils.getConfigPublica();
+        const payload = req.userPayload || {};
+        const uid = payload.id != null ? parseInt(payload.id, 10) : null;
+        const data = await ConfigIaUtils.getConfigPublicaParaUsuario(
+            Number.isFinite(uid) ? uid : null
+        );
         return res.status(200).json({ success: true, data });
     } catch (error) {
         const status = error.statusCode >= 400 && error.statusCode < 600 ? error.statusCode : 500;

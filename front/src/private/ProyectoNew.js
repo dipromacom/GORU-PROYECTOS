@@ -6,7 +6,8 @@ import { connect } from "react-redux";
 import LoaderButton from "../components/loaderButton/LoaderButton";
 import Form from "react-bootstrap/Form";
 import Collapse from "react-bootstrap/Collapse"
-import { Row, Col, InputGroup, DropdownButton, Dropdown } from "react-bootstrap"import "./ProyectoNew.css"
+import { Row, Col, InputGroup, DropdownButton, Dropdown } from "react-bootstrap"
+import "./ProyectoNew.css"
 import { actions, selectors } from "../reducers/project";
 import { selectors as sessionSelectors } from "../reducers/session";
 import { Button } from 'react-bootstrap';
