@@ -75,7 +75,7 @@ const getProyectosDisponibles = async (req, res) => {
 const asignarProyecto = async (req, res) => {
     try {
         const { id: programaIdParam, programaId: programaIdParam2 } = req.params;
-        const programaId = programaIdParam || programaIdParam2 || req.body?.programaId;
+        const programaId = programaIdParam || programaIdParam2 || (req.body && req.body.programaId);
         const { proyectoId } = req.body;
         const { authorization } = req.headers;
         const { id: usuarioId } = decodeToken(authorization);

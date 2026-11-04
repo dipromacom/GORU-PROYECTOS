@@ -146,7 +146,7 @@ const getMyTimesheet = async ({ usuarioId, desde, hasta }) => {
                     const json = tk.toJSON ? tk.toJSON() : tk;
                     json.task_type = 'kanban';
                     json.name = json.content || json.name || 'Tarea Kanban';
-                    json.project_id = status.Proyecto?.id || json.project_id;
+                    json.project_id = (status.Proyecto && status.Proyecto.id) || json.project_id;
                     json.Proyecto = status.Proyecto ? (status.Proyecto.toJSON ? status.Proyecto.toJSON() : status.Proyecto) : json.Proyecto;
                     if (!json.start_date && json.deadline) json.start_date = json.deadline;
                     if (!json.end_date && json.deadline) json.end_date = json.deadline;
@@ -358,7 +358,7 @@ const getTareasParaRegistro = async ({ proyectoId, usuarioId }) => {
                 json.task_type = 'tarea';
                 json.name = json.title || json.name || json.description || 'Tarea';
                 json.id = json.id;
-                if (!json.project_id && json.Proyecto?.id) json.project_id = json.Proyecto.id;
+                if (!json.project_id && json.Proyecto && json.Proyecto.id) json.project_id = json.Proyecto.id;
                 if (!json.start_date && json.duedate) json.start_date = json.duedate;
                 if (!json.end_date && json.duedate) json.end_date = json.duedate;
                 if (!json.duration) json.duration = 1;
@@ -484,7 +484,7 @@ const saveTimesheet = async ({ usuarioId, entries, registroParaUsuarioId }) => {
                 usuario_id: uid,
                 project_id: parseInt(item.project_id, 10),
                 task_id: item.task_id,
-                task_type: item.task_type || existing?.task_type || 'gantt',
+                task_type: item.task_type || (existing && existing.task_type) || 'gantt',
                 fecha: item.fecha,
                 horas: horas,
                 estado: 'borrador',
@@ -538,7 +538,7 @@ const submitTimesheet = async ({ usuarioId, desde, hasta, entries }) => {
                             usuario_id: uid,
                             project_id: parseInt(item.project_id, 10),
                             task_id: item.task_id,
-                            task_type: item.task_type || existing?.task_type || 'gantt',
+                            task_type: item.task_type || (existing && existing.task_type) || 'gantt',
                             fecha: item.fecha,
                             horas: horas,
                             estado: 'enviado',
