@@ -3,6 +3,7 @@ export const MODULO_LABELS = {
     INFORME_AVANCE: 'Informe de Avance',
     CONTROL_CAMBIO: 'Control de Cambios',
     ENCUESTA_SATISFACCION: 'Encuesta de Satisfacción',
+    LECCION_APRENDIDA: 'Lección Aprendida',
     GENERAL: 'Solicitud General',
 };
 

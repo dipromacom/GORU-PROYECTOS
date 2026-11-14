@@ -31,18 +31,23 @@ const setKanban = async ({ status, tasks, projectId }) => {
             }
         }, { transaction })
 
-        for (let index =0 ; index < allStatusIds.length; index++) {
+        for (let index = 0; index < allStatusIds.length; index++) {
             const statusId = allStatusIds[index];
             const statusRequest = statusById[statusId]
             const statusInstance = {
                 ...statusRequest,
                 index: index, project_id: projectId,
             }
-            const [status, created] = await KanbanStatus.upsert( statusInstance, { transaction })
+            const [status, created] = await KanbanStatus.upsert(statusInstance, { transaction })
             for (let indexTask = 0; indexTask < statusRequest.tasks.length; indexTask++) {
-                const taskId  = statusRequest.tasks[indexTask];
+                const taskId = statusRequest.tasks[indexTask];
+                const horasRaw = tasksById[taskId].horas_estimadas;
+                const horas = horasRaw === null || horasRaw === undefined || horasRaw === '' || isNaN(parseFloat(horasRaw))
+                    ? null
+                    : parseFloat(horasRaw);
                 const [task, createdTask] = await KanbanTask.upsert({
                     ...tasksById[taskId],
+                    horas_estimadas: horas,
                     status_id: statusId,
                     index: indexTask,
                     interesadoId: tasksById[taskId].interesadoId || null,
@@ -75,7 +80,7 @@ const getKanban = async ({ projectId }) => {
             include: [{
                 as: 'tasks',
                 model: KanbanTask,
-                attributes: ['id', 'content', 'priority', 'interesadoId', 'deadline', 'closed_at', 'observacion']
+                attributes: ['id', 'content', 'priority', 'color', 'interesadoId', 'deadline', 'horas_estimadas', 'closed_at', 'observacion']
             }],
             order: [
                 ['index', 'ASC'],

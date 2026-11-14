@@ -5,6 +5,17 @@ import useEditField from "./useEditField";
 import InteresadoDropdown from "./InteresadoDropdown";
 import './Task.css'
 
+const CARD_COLORS = [
+    { label: "Amarillo", value: "#fef08a" },
+    { label: "Verde", value: "#bbf7d0" },
+    { label: "Azul", value: "#bfdbfe" },
+    { label: "Rosa", value: "#fce7f3" },
+    { label: "Morado", value: "#e9d5ff" },
+];
+
+const isCardColor = (value) => CARD_COLORS.some((c) => c.value === value);
+
+
 const Task = ({
     statusId,
     task,
@@ -30,7 +41,35 @@ const Task = ({
         });
     };
 
+    const [horasEstimadas, setHorasEstimadas] = useState(task?.horas_estimadas ?? "");
+
+    useEffect(() => {
+        setHorasEstimadas(task?.horas_estimadas ?? "");
+    }, [task && task.horas_estimadas]);
+
+    const commitHorasEstimadas = () => {
+        if (!task?.id) return;
+        const raw = horasEstimadas;
+        const value = raw === "" || raw === null || isNaN(parseFloat(raw)) ? null : parseFloat(raw);
+        const current = task?.horas_estimadas === null || task?.horas_estimadas === undefined
+            ? null
+            : parseFloat(task.horas_estimadas);
+        if (value === current) return;
+        editTask({
+            ...task,
+            horas_estimadas: value
+        });
+    };
+
     const isClosed = !!task?.closed_at;
+
+    const handleColorChange = (color) => {
+        if (!task?.id) return;
+        editTask({
+            ...task,
+            color
+        });
+    };
 
     const editHandler = cerrado ? () => { } : (id, field) => editTask({ id, content: field });
     const createHandler = cerrado ? () => { } : (field) => createTask({ statusId, content: field });
@@ -141,7 +180,10 @@ const Task = ({
         <Card className="kanban-task mt-2 mb-2" {...dragHandleProps}
             onMouseEnter={() => setCardHovered(true)}
             onMouseLeave={() => setCardHovered(false)}
-            style={{ borderLeft: isOverdue ? '3px solid #dc3545' : undefined }}
+            style={{
+                borderLeft: isOverdue ? '3px solid #dc3545' : undefined,
+                backgroundColor: isCardColor(task?.color) ? task.color : '#fff'
+            }}
         >
             <Card.Body>
                 {(!isEditing && !cerrado) && <div className="float-right d-flex align-items-center">{onRegistrarTiempo && task?.id && <Button variant="link" size="sm" className="p-0 me-1 text-primary" title="Registrar tiempo" onClick={(e) => { e.stopPropagation(); onRegistrarTiempo(task); }}><i className="bi bi-clock"></i></Button>}{renderMenu()}</div>}
@@ -171,6 +213,27 @@ const Task = ({
                                     }}
                                 />
                             </div>
+                            {/* --- Campo Horas estimadas --- */}
+                            <div className="mt-2">
+                                <small className="text-muted d-block">Horas estimadas:</small>
+                                <Form.Control
+                                    type="number"
+                                    min="0"
+                                    step="0.5"
+                                    size="sm"
+                                    placeholder="—"
+                                    disabled={cerrado || isClosed}
+                                    value={horasEstimadas}
+                                    onChange={(e) => setHorasEstimadas(e.target.value)}
+                                    onBlur={commitHorasEstimadas}
+                                    onKeyPress={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                                    onClick={(e) => e.stopPropagation()}
+                                    style={{
+                                        fontSize: '0.75rem',
+                                        padding: '2px 5px'
+                                    }}
+                                />
+                            </div>
                             {/* Info de cierre si existe */}
                             {isClosed && (
                                 <>
@@ -190,6 +253,31 @@ const Task = ({
                             <br></br>
                             {/* InteresadoDropdown siempre visible */}
                             <InteresadoDropdown interesados={interesados} task={task} editTask={cerrado ? () => { } : editTask} cerrado={cerrado} />
+                            {!cerrado && !isClosed && (
+                                <div
+                                    className="mt-2 d-flex align-items-center kanban-color-picker"
+                                    onClick={(e) => e.stopPropagation()}
+                                >
+                                    <small className="text-muted me-2">Color:</small>
+                                    <button
+                                        type="button"
+                                        className={`kanban-color-dot ${!isCardColor(task?.color) ? 'active' : ''}`}
+                                        title="Sin color"
+                                        style={{ backgroundColor: '#fff' }}
+                                        onClick={() => handleColorChange(null)}
+                                    />
+                                    {CARD_COLORS.map((c) => (
+                                        <button
+                                            key={c.value}
+                                            type="button"
+                                            className={`kanban-color-dot ${task?.color === c.value ? 'active' : ''}`}
+                                            title={c.label}
+                                            style={{ backgroundColor: c.value }}
+                                            onClick={() => handleColorChange(c.value)}
+                                        />
+                                    ))}
+                                </div>
+                            )}
                         </>
                     )}
                 </div>

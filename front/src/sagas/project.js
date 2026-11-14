@@ -1,5 +1,5 @@
 /* eslint-disable no-unused-vars */
-import { call, put, takeLatest, select, delay } from "redux-saga/effects";
+import { call, put, takeLatest, select } from "redux-saga/effects";
 import { types } from "../reducers/project";
 import { push } from "connected-react-router"
 import { onError } from "../libs/errorLib";
@@ -19,6 +19,7 @@ const sagas = [
     takeLatest(types.UPDATE_PROJECT_GENERAL_DATA_REQUEST, handleUpdateProjectGeneralData),
     takeLatest(types.INSERT_TODO_TASK_REQUEST, handleInsertTask),
     takeLatest(types.DONE_TASK_REQUEST, handleDoneTask),
+    takeLatest(types.UPDATE_TODO_TASK_ESTIMATE_REQUEST, handleUpdateTaskEstimate),
     takeLatest(types.GET_PROJECT_INTERESADOS_REQUEST, handleGetProjectInteresados),
     takeLatest(types.CREATE_INTERESADO_REQUEST, handleInsertInteresado), // Nueva saga para crear interesado
     takeLatest(types.UPDATE_INTERESADO_REQUEST, handleUpdateInteresado),
@@ -229,6 +230,19 @@ function* handleInsertTask({ payload }) {
     }
 }
 
+function* handleUpdateTaskEstimate({ idTask, horasEstimadas }) {
+    try {
+        const response = yield call(Api.updateTareaHorasEstimadas, idTask, horasEstimadas)
+        const { success, data } = response.data
+        const { tareas } = data
+        if (success) {
+            yield put({ type: types.UPDATE_TODO_TASK_ESTIMATE_SUCCESS, todo: tareas })
+        }
+    } catch (e) {
+        yield put({ type: types.UPDATE_TODO_TASK_ESTIMATE_ERROR })
+    }
+}
+
 function* handleDoneTask({ idTask, closeDate, observacion }) {
     try {
         const response = yield call(Api.doneTask, idTask, closeDate, observacion);
@@ -248,12 +262,11 @@ function* handleInsertInteresado({ payload }) {
         const response = yield call(Api.createInteresadosBatch, payload);
         const { success, data } = response.data;
         if (success) {
-            const currentInteresados = yield select(state => state.project.interesados);
+            const currentInteresados = yield select(state => state.project.interesado);
             const updatedInteresados = [...(currentInteresados || []), ...(Array.isArray(data) ? data : [data])];
-            yield put({ type: types.CREATE_INTERESADO_SUCCESS, interesados: updatedInteresados });
+            yield put({ type: types.CREATE_INTERESADO_SUCCESS, interesado: updatedInteresados });
             const proyectoId = (Array.isArray(payload) ? payload[0] : payload)?.proyecto_id;
             if (proyectoId) {
-                yield delay(300);
                 yield call(handleGetListInteresados, { projectId: proyectoId });
             }
         } else {
@@ -273,17 +286,16 @@ function* handleUpdateInteresado({ payload }) {
         const { success, data } = response.data;
 
         if (success) {
-            // 🔹 Obtener la lista actual desde el store
-            const currentInteresados = yield select(state => state.project.interesados);
-            // 🔹 Reemplazar el interesado actualizado dentro de la lista
-            const updatedInteresados = (currentInteresados || []).map(item =>
-                item.id === data.id ? data : item
-            );
+            const actualizado = data && data.interesado ? data.interesado : data;
+            const currentInteresados = yield select(state => state.project.interesado);
+            const updatedInteresados = (currentInteresados || []).map(item => {
+                const mismoId = item.id != null && actualizado && item.id === actualizado.id;
+                const mismoIdInteresado = item.id_interesado != null && actualizado && item.id_interesado === actualizado.id_interesado;
+                return (mismoId || mismoIdInteresado) ? { ...item, ...actualizado } : item;
+            });
 
-            // 🔹 Actualizar en el store
-            yield put({ type: types.UPDATE_INTERESADO_SUCCESS, interesados: updatedInteresados });
+            yield put({ type: types.UPDATE_INTERESADO_SUCCESS, interesado: updatedInteresados });
             if (payload?.proyecto_id) {
-                yield delay(300);
                 yield call(handleGetListInteresados, { projectId: payload.proyecto_id });
             }
         } else {

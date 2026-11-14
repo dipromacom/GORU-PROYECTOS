@@ -40,6 +40,7 @@ export const actions = {
         parent_id = null,
         is_critical = false,
         duration = 0,
+        horas_estimadas = null,
     }) => ({
         type: types.CREATE_TASK,
         id,
@@ -56,6 +57,7 @@ export const actions = {
         parent_id,
         is_critical,
         duration,
+        horas_estimadas,
     }),
 
     editTask: ({
@@ -72,6 +74,7 @@ export const actions = {
         parent_id,
         is_critical,
         duration,
+        horas_estimadas,
     }) => ({
         type: types.EDIT_TASK,
         id,
@@ -87,6 +90,7 @@ export const actions = {
         parent_id,
         is_critical,
         duration,
+        horas_estimadas,
     }),
 
     batchUpdateTasks: (updatedTasks) => ({
@@ -158,6 +162,7 @@ const ganttReducer = (state = defaultState, action = {}) => {
         parent_id,
         is_critical,
         duration,
+        horas_estimadas,
     } = action;
 
     switch (action.type) {
@@ -176,6 +181,7 @@ const ganttReducer = (state = defaultState, action = {}) => {
                 parent_id: parent_id || null,
                 is_critical: !!is_critical,
                 duration: duration || 0,
+                horas_estimadas: horas_estimadas !== undefined ? horas_estimadas : null,
                 status: "pending",
             };
 
@@ -215,6 +221,10 @@ const ganttReducer = (state = defaultState, action = {}) => {
                                     ? is_critical
                                     : t.is_critical ?? false,
                             duration: duration ?? t.duration ?? 0,
+                            horas_estimadas:
+                                horas_estimadas !== undefined
+                                    ? horas_estimadas
+                                    : t.horas_estimadas ?? null,
                         }
                         : t
                 ),

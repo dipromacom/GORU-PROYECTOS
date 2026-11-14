@@ -14,7 +14,7 @@ module.exports = (db, Sequelize) => {
         id_interesado: { type: Sequelize.INTEGER, allowNull: false },
         nombre_interesado: { type: Sequelize.STRING(255), allowNull: false },
         telefono: { type: Sequelize.STRING(15), allowNull: true },
-        email: { type: Sequelize.STRING(255), allowNull: false, unique: true },
+        email: { type: Sequelize.STRING(255), allowNull: false },
         otros_datos_contacto: { type: Sequelize.TEXT, allowNull: true },
         codigo: { type: Sequelize.STRING(10), allowNull: false, unique: true },
         rol: { type: Sequelize.STRING(100), allowNull: false },

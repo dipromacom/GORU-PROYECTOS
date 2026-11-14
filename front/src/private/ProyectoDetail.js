@@ -82,7 +82,8 @@ import ChangeControlPdf from "../components/controlCambio/ChangeControlPdf";
 import AprobacionesList from "../components/aprobaciones/AprobacionesList";
 import SolicitarAprobacionModal from "../components/aprobaciones/SolicitarAprobacionModal";
 import { actions as aprobacionActions, selectors as aprobacionSelectors } from "../reducers/aprobaciones";
-import ProgramaProyectos from "../components/programaProyectos/ProgramaProyectos";
+import ProgramaProyectos, { AgregarProyectoProgramaBoton } from "../components/programaProyectos/ProgramaProyectos";
+import AlcanceProgramaConsolidado from "../components/programaProyectos/AlcanceProgramaConsolidado";
 import ResumenProgramaAgregado from "../components/proyectoDetails/ResumenProgramaAgregado";
 import HorasPersonas from "../components/timesheet/HorasPersonas";
 
@@ -115,6 +116,10 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
     const planificado = projectDetail?.estado === "P";
     const ejecutado = projectDetail?.estado === "X";
     const [projectId, setProjectId] = useState(null)
+
+    // Sub pestañas de la sección de resumen (dentro de Datos Generales).
+    const [activeTabSummary, setActiveTabSummary] = useState("ejecucion");
+    const [activeSubTabEjecucion, setActiveSubTabEjecucion] = useState("ejecucion-general");
 
     const [editMode, setEditMode] = useState(false);
     const [showSolicitarAprobacionModal, setShowSolicitarAprobacionModal] = useState(false);
@@ -165,12 +170,11 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
     const mostrarAsistenteIA = iaConfig.ia_habilitada !== false && !isPersonalOnlyPlanUser(usuario);
 
     // Punto 14: permite abrir una pestaña concreta vía ?tab=.
-    // "leccionesAprendidas" se integró dentro de Datos Generales, por lo que
-    // los enlaces antiguos se redirigen ahí en lugar de dejar la vista vacía.
+    // "leccionesAprendidas" ahora vive como sub pestaña dentro de Datos Generales
+    // (sección de resumen), por lo que se abre esa sub pestaña.
     const tabDesdeUrl = (search = '') => {
         try {
-            const tab = new URLSearchParams(search).get('tab');
-            return tab === 'leccionesAprendidas' ? 'general' : tab;
+            return new URLSearchParams(search).get('tab');
         } catch (e) {
             return null;
         }
@@ -333,7 +337,13 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
     useEffect(() => {
         if (routeParams.id) {
             clearConstitutionFields(); // limpia primero
-            setActiveKey(tabDesdeUrl(location.search) || 'general');
+            const tabUrl = tabDesdeUrl(location.search);
+            if (tabUrl === 'leccionesAprendidas') {
+                setActiveKey('general');
+                setActiveTabSummary('lecciones');
+            } else {
+                setActiveKey(tabUrl || 'general');
+            }
             dispatch(projectActions.getProjectDetailRequest(routeParams.id)); // luego pide los nuevos
         }
     }, [routeParams.id, dispatch]);
@@ -421,8 +431,6 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
     const [showDetailsModal, setShowDetailsModal] = useState(false);
     const [selectedEncuesta, setSelectedEncuesta] = useState(null);
     const [modoEdicion, setModoEdicion] = useState(false);
-    const [activeTabSummary, setActiveTabSummary] = useState("ejecucion");
-    const [activeSubTabEjecucion, setActiveSubTabEjecucion] = useState("ejecucion-general");
 
     const [showInformeModal, setShowInformeModal] = useState(false);
     const [informeEditar, setInformeEditar] = useState(null);
@@ -611,7 +619,8 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                     estadisticas={estadisticas}
                     logs={logs}
                     riesgosList={riesgos}
-                    leccionesAprendidas={leccionesAprendidasTexto}
+                    leccionesAprendidas={leccionesAprendidas}
+                    leccionesAprendidasTexto={leccionesAprendidasTexto}
 
                     listaSolicitudes={listaSolicitudes || []}
                     listaEncuestas={listaEncuestas || []}
@@ -901,6 +910,10 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
         if (key === 'project-management') {
             dispatch(kanbanActions.fetch({ projectId: routeParams.id }))
         }
+        if (key === 'Matriz-Interesados' || key === 'Crear-Interesado') {
+            dispatch(projectActions.getInteresadoList(routeParams.id));
+            dispatch(rolProyectoActions.getUsuariosProyectoRequest(routeParams.id));
+        }
         if (key === 'Analisis-ambiental') {
             // dispatch(projectActions.getAnalisisAmbientalRequest({ proyectoId: routeParams.id }))
         }
@@ -972,6 +985,7 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
         dispatch(projectActions.getProjectDetailRequest(routeParams.id));
         if (activeKey === 'Matriz-Interesados' || activeKey === 'Crear-Interesado') {
             dispatch(projectActions.getInteresadoList(routeParams.id));
+            dispatch(rolProyectoActions.getUsuariosProyectoRequest(routeParams.id));
         }
         if (activeKey === 'to-do') {
             dispatch(projectActions.getTasksById({ idProject: routeParams.id, done: taskFilter }));
@@ -1395,19 +1409,6 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                         />
                                     )}
 
-                                    {puede(PermProy.LECCIONES_VER) && (
-                                        <div className="mt-4">
-                                            <h5 className="mb-3">Lecciones Aprendidas</h5>
-                                            <LeccionesAprendidas
-                                                proyectoId={numericId}
-                                                lecciones={leccionesAprendidas}
-                                                puedeGestionar={puede(PermProy.LECCIONES_GEST)}
-                                                onChange={setLeccionesAprendidas}
-                                                cerrado={cerrado}
-                                            />
-                                        </div>
-                                    )}
-
                                     {!esPrograma && (
                                         <Form.Group controlId="tipoProyecto">
                                             <Form.Label>{esActividad ? "Tipo de Proyecto Personal" : esPrograma ? "Tipo de Programa" : "Tipo de Proyecto Equipo"}</Form.Label>
@@ -1496,6 +1497,13 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                                             <i className="bi bi-patch-check-fill me-2"></i>Aprobaciones
                                                         </Nav.Link>
                                                     </Nav.Item>
+                                                    {puede(PermProy.LECCIONES_VER) && (
+                                                        <Nav.Item>
+                                                            <Nav.Link eventKey="lecciones" className="px-4 py-2">
+                                                                <i className="bi bi-journal-check me-2"></i>Lecciones Aprendidas
+                                                            </Nav.Link>
+                                                        </Nav.Item>
+                                                    )}
 
                                                 </Nav>
 
@@ -1929,6 +1937,18 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                                             usuario={usuario}
                                                             isAdmin={usuario?.rol === 'admin' || usuario?.es_super_admin}
                                                         />
+                                                    </Tab.Pane>
+
+                                                    <Tab.Pane eventKey="lecciones">
+                                                        {puede(PermProy.LECCIONES_VER) && (
+                                                            <LeccionesAprendidas
+                                                                proyectoId={numericId}
+                                                                lecciones={leccionesAprendidas}
+                                                                puedeGestionar={puede(PermProy.LECCIONES_GEST)}
+                                                                onChange={setLeccionesAprendidas}
+                                                                projectDetail={projectDetail}
+                                                            />
+                                                        )}
                                                     </Tab.Pane>
 
                                                     <ChangeControlModal
@@ -2610,7 +2630,7 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                                 <option value="null">Todas</option>
                                             </select>
                                         </div>
-                                        <TodoList setTaskFilter={setTaskFilter} toDo={todo} persona={persona} usuario={usuario} addTaskCallback={task => addTaskHandler(task)} interesado={interesado} markAsDoneCallback={(id, closeDate, observacion) => doneTask(id, closeDate, observacion)} cerrado={cerrado} ejecutado={ejecutado} onPerformanceChange={setDesempenoValue} proyectoId={numericId}></TodoList>
+                                        <TodoList setTaskFilter={setTaskFilter} toDo={todo} persona={persona} usuario={usuario} addTaskCallback={task => addTaskHandler(task)} interesado={interesado} markAsDoneCallback={(id, closeDate, observacion) => doneTask(id, closeDate, observacion)} updateHorasEstimadasCallback={(idTask, horasEstimadas) => dispatch(projectActions.updateToDoTaskEstimate(idTask, horasEstimadas))} cerrado={cerrado} ejecutado={ejecutado} onPerformanceChange={setDesempenoValue} proyectoId={numericId}></TodoList>
                                     </div>
                                 </Tab.Pane>
                                 <Tab.Pane eventKey="project-management">
@@ -2654,37 +2674,49 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                                 >
                                                     <span>
                                                         <i className="bi bi-diagram-3 me-2" />
-                                                        El alcance del programa se compone de sus proyectos. Puede tomar
-                                                        proyectos de su lista o agregar nuevos elementos desde la pestaña{' '}
-                                                        <strong>Proyectos</strong>.
+                                                        El alcance del programa se compone de sus proyectos. Puede
+                                                        asignar un proyecto existente o crear uno nuevo desde aquí.
                                                     </span>
-                                                    <Button
-                                                        variant="primary"
-                                                        size="sm"
-                                                        type="button"
-                                                        onClick={() => setActiveKey('proyectos-programa')}
-                                                    >
-                                                        <i className="bi bi-box-arrow-in-right me-1" />
-                                                        Gestionar proyectos del programa
-                                                    </Button>
+                                                    <div className="d-flex flex-wrap gap-2">
+                                                        <AgregarProyectoProgramaBoton programaId={projectId} />
+                                                        <Button
+                                                            variant="outline-primary"
+                                                            size="sm"
+                                                            type="button"
+                                                            onClick={() => setActiveKey('proyectos-programa')}
+                                                        >
+                                                            <i className="bi bi-box-arrow-in-right me-1" />
+                                                            Ver proyectos del programa
+                                                        </Button>
+                                                    </div>
                                                 </Alert>
                                             )}
                                             {!editMode && !cerrado && (
                                                 <p>Debe hacer click en "Editar" situado en la parte superior derecha para crear o revisar interesados </p>
                                             )}
-                                            <InputAlcanceList
-                                                alcanceEntregables={alcanceEntregables}
-                                                setAlcanceEntregables={setAlcanceEntregables}
-                                                editMode={editMode}
-                                                ejecutado={ejecutado}
-                                                cerrado={cerrado}
-                                                onSummaryChange={setPorcentajeCompletado}
-                                                esPrograma={esPrograma}
-                                                onPerformanceChange={setDesempenoValue}
-                                            />
+                                            {esPrograma && puede(PermProy.PROGRAMA_PROYECTOS_VER) ? (
+                                                <AlcanceProgramaConsolidado
+                                                    programaId={projectId}
+                                                    ejecutado={ejecutado}
+                                                    cerrado={cerrado}
+                                                    onSummaryChange={setPorcentajeCompletado}
+                                                    onPerformanceChange={setDesempenoValue}
+                                                />
+                                            ) : (
+                                                <InputAlcanceList
+                                                    alcanceEntregables={alcanceEntregables}
+                                                    setAlcanceEntregables={setAlcanceEntregables}
+                                                    editMode={editMode}
+                                                    ejecutado={ejecutado}
+                                                    cerrado={cerrado}
+                                                    onSummaryChange={setPorcentajeCompletado}
+                                                    esPrograma={esPrograma}
+                                                    onPerformanceChange={setDesempenoValue}
+                                                />
+                                            )}
                                             <div className="mt-5 pb-5">
                                                 {
-                                                    editMode && (
+                                                    editMode && !(esPrograma && puede(PermProy.PROGRAMA_PROYECTOS_VER)) && (
                                                         <LoaderButton
                                                             type="submit"
                                                             className="btn-success btn-save"

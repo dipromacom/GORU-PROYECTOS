@@ -92,6 +92,7 @@ export const updateProyecto = (projectId, payload) => apiWithToken.put(`/proyect
 export const createTaskInBatch = (payload) => apiWithToken.post(`/tarea/batch`, payload)
 export const insertTask = (payload) => apiWithToken.post('/tarea', payload)
 export const doneTask = (idTask, closeDate, observacion) => apiWithToken.put(`/tarea/${idTask}/done`, { closeDate, observacion })
+export const updateTareaHorasEstimadas = (idTask, horasEstimadas) => apiWithToken.put(`/tarea/${idTask}/horas-estimadas`, { horasEstimadas })
 
 //api interesados
 export const createInteresadosBatch = (payload) => apiWithToken.post('/interesados', payload);

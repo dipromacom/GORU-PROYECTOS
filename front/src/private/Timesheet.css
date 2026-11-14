@@ -264,9 +264,15 @@
 }
 
 .timesheet-input.has-value {
-    background: #fff8f5;
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+}
+
+.timesheet-input.is-over-day {
+    background: #fee2e2;
     border-color: #fca5a5;
-    color: #c2410c;
+    color: #b91c1c;
 }
 
 .timesheet-input.is-submitted {
@@ -352,4 +358,9 @@
 .timesheet-effort-badge.completed {
     background: #dcfce7;
     color: #15803d;
+}
+
+.timesheet-effort-badge.no-estimate {
+    background: #f1f5f9;
+    color: #64748b;
 }

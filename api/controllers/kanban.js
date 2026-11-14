@@ -45,8 +45,12 @@ const getKanban = async (req, res) => {
                     id: tempTask.id,
                     content: tempTask.content,
                     priority: tempTask.priority,
+                    color: tempTask.color || null,
                     interesadoId: tempTask.interesadoId || null,
                     deadline: tempTask.deadline || null,
+                    horas_estimadas: tempTask.horas_estimadas !== undefined && tempTask.horas_estimadas !== null
+                        ? parseFloat(tempTask.horas_estimadas)
+                        : null,
                     closed_at: tempTask.closed_at || null,
                     observacion: tempTask.observacion || null
                 }
@@ -95,8 +99,12 @@ const getKanbanByUser = async (req, res) => {
                     id: tempTask.id,
                     content: tempTask.content,
                     priority: tempTask.priority,
+                    color: tempTask.color || null,
                     interesadoId: tempTask.interesadoId || null,
                     deadline: tempTask.deadline || null,
+                    horas_estimadas: tempTask.horas_estimadas !== undefined && tempTask.horas_estimadas !== null
+                        ? parseFloat(tempTask.horas_estimadas)
+                        : null,
                     closed_at: tempTask.closed_at || null,
                     observacion: tempTask.observacion || null,
                     projectName: tempStatus.Proyecto && tempStatus.Proyecto.nombre

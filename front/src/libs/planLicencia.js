@@ -82,3 +82,15 @@ export function isPersonalOnlyPlanUser(user) {
   const id = getTipoLicenciaIdFromUser(user);
   return id == null || id === PLAN_PERSONAL_ID;
 }
+
+/**
+ * Etiqueta comercial del plan para la administración de licencias.
+ * @param {number|string|null|undefined} tipoLicenciaId
+ * @returns {'Gratuito'|'Pagado'|null}
+ */
+export function getPlanEtiquetaComercial(tipoLicenciaId) {
+  const id = Number(tipoLicenciaId);
+  if (id === PLAN_PERSONAL_ID) return 'Gratuito';
+  if (id === PLAN_EQUIPOS_ID || id === PLAN_CORPORATIVO_ID) return 'Pagado';
+  return null;
+}

@@ -314,26 +314,75 @@ const clean = (val) => {
 
 const EmptyView = () => <View />;
 
-const formatLeccionesAprendidas = (data) => {
-    if (data == null || data === '') return 'No disponible por el momento';
-    if (typeof data === 'object') {
-        const texto = data.descripcion ?? '';
-        return String(texto).trim() !== '' ? String(texto) : 'No disponible por el momento';
-    }
+const normalizarLeccionesPdf = (valor) => {
+    if (!valor) return [];
+    let data = valor;
     if (typeof data === 'string') {
+        const texto = data.trim();
+        if (!texto) return [];
         try {
-            const parsed = JSON.parse(data);
-            if (parsed && typeof parsed === 'object' && parsed.descripcion != null) {
-                return String(parsed.descripcion).trim() !== ''
-                    ? String(parsed.descripcion)
-                    : 'No disponible por el momento';
-            }
+            data = JSON.parse(texto);
         } catch {
-            // texto plano
+            return [{
+                id: 'legacy',
+                titulo: texto.slice(0, 80),
+                descripcion: texto,
+                categoria: 'Otra',
+                tipo: 'mejora',
+                fecha: null,
+                creadoEn: null,
+                autorNombre: '',
+            }];
         }
-        return data.trim() !== '' ? data : 'No disponible por el momento';
     }
-    return clean(data) || 'No disponible por el momento';
+    const normalizarUna = (l) => {
+        const src = l && typeof l === 'object' ? l : {};
+        return {
+            id: src.id ? String(src.id) : '',
+            titulo: src.titulo || '',
+            descripcion: src.descripcion || '',
+            categoria: src.categoria || 'Otra',
+            tipo: src.tipo || 'mejora',
+            fecha: src.fecha || null,
+            creadoEn: src.creadoEn || null,
+            autorNombre: src.autorNombre || '',
+        };
+    };
+    if (Array.isArray(data)) return data.map(normalizarUna);
+    if (typeof data === 'object') {
+        return [normalizarUna({
+            descripcion: data.descripcion || data.texto || '',
+            fecha: data.fecha || data.fechaCierre || null,
+        })];
+    }
+    return [];
+};
+
+const parseFechaInforme = (valor) => {
+    if (!valor) return new Date();
+    if (typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(valor)) {
+        return new Date(valor + 'T23:59:59');
+    }
+    const fecha = new Date(valor);
+    return isNaN(fecha.getTime()) ? new Date() : fecha;
+};
+
+const filtrarLeccionesHastaFecha = (lecciones, fechaInforme) => {
+    const referencia = parseFechaInforme(fechaInforme);
+    const fin = new Date(
+        referencia.getFullYear(),
+        referencia.getMonth(),
+        referencia.getDate(),
+        23, 59, 59, 999
+    );
+    return (lecciones || []).filter((l) => {
+        if (!l) return false;
+        const fechaLeccion = l.fecha || l.creadoEn;
+        if (!fechaLeccion) return true;
+        const fecha = new Date(fechaLeccion);
+        if (isNaN(fecha.getTime())) return true;
+        return fecha <= fin;
+    });
 };
 
 const getEstadoLabel = (estado) => {
@@ -364,6 +413,7 @@ const InformeAvancePdf = ({
     logs,
     riesgosList,
     leccionesAprendidas,
+    leccionesAprendidasTexto = '',
     listaSolicitudes = [],
     listaEncuestas = [],
     alcanceEntregables = [],
@@ -484,6 +534,43 @@ const InformeAvancePdf = ({
         return ai.tiempo || ai.dolares;
     });
 
+    const leccionesLista = filtrarLeccionesHastaFecha(
+        normalizarLeccionesPdf(leccionesAprendidas),
+        informe.fecha_informe
+    );
+    const leccionesTexto = (typeof leccionesAprendidasTexto === 'string' && leccionesAprendidasTexto.trim())
+        ? leccionesAprendidasTexto.trim()
+        : (typeof leccionesAprendidas === 'string' ? leccionesAprendidas.trim() : '');
+
+    const totalEntregables = (alcanceEntregables || []).length;
+    const entregablesCompletados = (alcanceEntregables || []).filter((e) => e && e.completado).length;
+    const pctEntregables = totalEntregables > 0 ? Math.round((entregablesCompletados / totalEntregables) * 100) : 0;
+
+    const totalHitos = (tiempoFechasCriticas || []).length;
+    const hitosCompletados = (tiempoFechasCriticas || []).filter((h) => h && h.completado).length;
+    const pctHitos = totalHitos > 0 ? Math.round((hitosCompletados / totalHitos) * 100) : 0;
+
+    const totalTareas = (todo || []).length;
+    const tareasCompletadas = (todo || []).filter((t) => t && t.done).length;
+    const pctTareas = totalTareas > 0 ? Math.round((tareasCompletadas / totalTareas) * 100) : 0;
+
+    const totalCambios = (listaSolicitudes || []).length;
+    const cambiosEnRevision = (listaSolicitudes || []).filter((s) => s && s.estado === 'En Revisión').length;
+
+    const totalEncuestas = (listaEncuestas || []).length;
+    const promedioEncuestas = estadisticas && estadisticas.satisfaccionGeneral != null
+        ? estadisticas.satisfaccionGeneral
+        : 'N/A';
+
+    const totalRiesgos = (riesgosList || []).length;
+    const riesgosAltos = (riesgosList || []).filter((r) => {
+        if (!r) return false;
+        const prob = Number(r.probabilidad);
+        const imp = Number(r.impacto);
+        return !isNaN(prob) && !isNaN(imp) && prob * imp >= 9;
+    }).length;
+    const riesgosConPlan = (riesgosList || []).filter((r) => r && r.completado).length;
+
     return (
         <Document>
             {/* ══════════════════════════════════════════════════
@@ -573,6 +660,90 @@ const InformeAvancePdf = ({
                     ) : (
                         <EmptyView />
                     )}
+                </View>
+
+                {/* Indicadores del informe */}
+                <View style={styles.section}>
+                    <Text style={styles.sectionTitle}>Indicadores del Informe</Text>
+                    <View style={styles.gridContainer}>
+                        <View style={styles.gridItem}>
+                            <View style={styles.card}>
+                                <Text style={styles.cardTitle}>Entregables completados</Text>
+                                <Text style={[styles.cardValue, styles.cardValueSuccess]}>
+                                    {entregablesCompletados}/{totalEntregables}
+                                </Text>
+                                <Text style={{ fontSize: 7, color: '#666', marginTop: 2 }}>
+                                    {pctEntregables}% del alcance
+                                </Text>
+                            </View>
+                        </View>
+                        <View style={styles.gridItem}>
+                            <View style={styles.card}>
+                                <Text style={styles.cardTitle}>Hitos completados</Text>
+                                <Text style={[styles.cardValue, styles.cardValueSuccess]}>
+                                    {hitosCompletados}/{totalHitos}
+                                </Text>
+                                <Text style={{ fontSize: 7, color: '#666', marginTop: 2 }}>
+                                    {pctHitos}% de los hitos
+                                </Text>
+                            </View>
+                        </View>
+                        <View style={styles.gridItem}>
+                            <View style={styles.card}>
+                                <Text style={styles.cardTitle}>Tareas completadas</Text>
+                                <Text style={[styles.cardValue, styles.cardValueSuccess]}>
+                                    {tareasCompletadas}/{totalTareas}
+                                </Text>
+                                <Text style={{ fontSize: 7, color: '#666', marginTop: 2 }}>
+                                    {pctTareas}% del To Do
+                                </Text>
+                            </View>
+                        </View>
+                        <View style={styles.gridItem}>
+                            <View style={styles.card}>
+                                <Text style={styles.cardTitle}>Cambios aprobados</Text>
+                                <Text style={[styles.cardValue, { color: '#0066cc' }]}>
+                                    {solicitudesAprobadas.length}/{totalCambios}
+                                </Text>
+                                <Text style={{ fontSize: 7, color: '#666', marginTop: 2 }}>
+                                    {cambiosEnRevision} en revisión
+                                </Text>
+                            </View>
+                        </View>
+                        <View style={styles.gridItem}>
+                            <View style={styles.card}>
+                                <Text style={styles.cardTitle}>Encuestas de satisfacción</Text>
+                                <Text style={[styles.cardValue, styles.cardValueSuccess]}>
+                                    {promedioEncuestas} / 5
+                                </Text>
+                                <Text style={{ fontSize: 7, color: '#666', marginTop: 2 }}>
+                                    {totalEncuestas} encuesta(s)
+                                </Text>
+                            </View>
+                        </View>
+                        <View style={styles.gridItem}>
+                            <View style={styles.card}>
+                                <Text style={styles.cardTitle}>Riesgos registrados</Text>
+                                <Text style={[styles.cardValue, styles.cardValueWarning]}>
+                                    {totalRiesgos}
+                                </Text>
+                                <Text style={{ fontSize: 7, color: '#666', marginTop: 2 }}>
+                                    {riesgosAltos} alto(s) · {riesgosConPlan} con plan
+                                </Text>
+                            </View>
+                        </View>
+                        <View style={styles.gridItem}>
+                            <View style={styles.card}>
+                                <Text style={styles.cardTitle}>Lecciones aprendidas</Text>
+                                <Text style={[styles.cardValue, { color: '#0066cc' }]}>
+                                    {leccionesLista.length}
+                                </Text>
+                                <Text style={{ fontSize: 7, color: '#666', marginTop: 2 }}>
+                                    hasta la fecha del informe
+                                </Text>
+                            </View>
+                        </View>
+                    </View>
                 </View>
 
                 {/* Resumen satisfacción, cambios y desvío aprobado */}
@@ -1074,16 +1245,45 @@ const InformeAvancePdf = ({
                 PÁGINA FINAL — Lecciones, Conclusiones, Próximos Pasos
             ══════════════════════════════════════════════════ */}
             <Page size="A4" style={styles.page}>
-                {cerrado ? (
-                    <View style={styles.section}>
-                        <Text style={styles.sectionTitle}>Lecciones Aprendidas</Text>
-                        <View style={styles.textBlock}>
-                            <Text>{formatLeccionesAprendidas(leccionesAprendidas)}</Text>
+                <View style={styles.section}>
+                    <Text style={styles.sectionTitle}>Lecciones Aprendidas (hasta la fecha del informe)</Text>
+                    {leccionesLista.length > 0 ? (
+                        <View style={styles.table}>
+                            <View style={styles.tableHeader}>
+                                <Text style={[styles.tableCellHeader, { flex: 0.8 }]}>Fecha</Text>
+                                <Text style={[styles.tableCellHeader, { flex: 1.8 }]}>Título</Text>
+                                <Text style={styles.tableCellHeaderCenter}>Categoría</Text>
+                                <Text style={styles.tableCellHeaderCenter}>Tipo</Text>
+                                <Text style={[styles.tableCellHeader, { flex: 1.2 }]}>Autor</Text>
+                                <Text style={[styles.tableCellHeader, { flex: 2.5 }]}>Descripción / Acción</Text>
+                            </View>
+                            {leccionesLista.map((l, i) => (
+                                <View key={l.id || i} style={i % 2 === 0 ? styles.tableRow : styles.tableRowAlt}>
+                                    <Text style={[styles.tableCell, { flex: 0.8 }]}>
+                                        {l.fecha
+                                            ? new Date(l.fecha).toLocaleDateString('es-ES')
+                                            : (l.creadoEn ? new Date(l.creadoEn).toLocaleDateString('es-ES') : '-')}
+                                    </Text>
+                                    <Text style={[styles.tableCell, { flex: 1.8 }]}>{l.titulo || '(Sin título)'}</Text>
+                                    <Text style={styles.tableCellCenter}>{l.categoria || '-'}</Text>
+                                    <Text style={styles.tableCellCenter}>
+                                        {l.tipo === 'positiva' ? 'Positiva' : l.tipo === 'negativa' ? 'Negativa' : 'Mejora'}
+                                    </Text>
+                                    <Text style={[styles.tableCell, { flex: 1.2 }]}>{l.autorNombre || '-'}</Text>
+                                    <Text style={[styles.tableCell, { flex: 2.5, fontSize: 7 }]}>{l.descripcion || '-'}</Text>
+                                </View>
+                            ))}
                         </View>
-                    </View>
-                ) : (
-                    <EmptyView />
-                )}
+                    ) : leccionesTexto ? (
+                        <View style={styles.textBlock}>
+                            <Text>{leccionesTexto}</Text>
+                        </View>
+                    ) : (
+                        <View style={styles.textBlock}>
+                            <Text>Sin lecciones registradas hasta la fecha del informe.</Text>
+                        </View>
+                    )}
+                </View>
 
                 <View style={styles.section}>
                     <Text style={styles.sectionTitle}>Conclusiones del Informe</Text>

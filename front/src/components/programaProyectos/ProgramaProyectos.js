@@ -454,3 +454,50 @@ const mapStateToProps = state => ({
 });
 
 export default connect(mapStateToProps)(ProgramaProyectos);
+
+// ─── Botón + modal para asignar un proyecto existente desde cualquier pestaña ──
+function AgregarProyectoProgramaBotonBase({
+    dispatch,
+    programaId,
+    proyectosDisponibles,
+    isLoading,
+}) {
+    const [show, setShow] = useState(false);
+
+    const abrir = () => {
+        if (!programaId) return;
+        dispatch(programaActions.getProyectosDisponibles(programaId));
+        setShow(true);
+    };
+
+    const agregar = (proyectoId) => {
+        dispatch(programaActions.asignarProyecto(programaId, proyectoId));
+        setTimeout(() => {
+            dispatch(programaActions.getProyectosPrograma(programaId));
+            dispatch(programaActions.getProyectosDisponibles(programaId));
+        }, 300);
+    };
+
+    return (
+        <>
+            <Button variant="primary" size="sm" type="button" onClick={abrir}>
+                <i className="bi bi-plus-lg me-1" />
+                Agregar proyecto existente
+            </Button>
+            <AgregarProyectoModal
+                show={show}
+                onHide={() => setShow(false)}
+                disponibles={proyectosDisponibles || []}
+                isLoading={isLoading}
+                onAgregar={agregar}
+            />
+        </>
+    );
+}
+
+const mapStateBoton = state => ({
+    proyectosDisponibles: programaSelectors.getProyectosDisponibles(state),
+    isLoading: programaSelectors.getIsLoading(state),
+});
+
+export const AgregarProyectoProgramaBoton = connect(mapStateBoton)(AgregarProyectoProgramaBotonBase);

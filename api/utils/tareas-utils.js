@@ -71,8 +71,12 @@ async function getTareasByUser({ usuarioId, modo, isDone = null }) {
     }
 }
 
-async function createTarea({ id, title, description, prioridad, label, dueDate, proyectoId, interesadoName, interesadoId}){
+async function createTarea({ id, title, description, prioridad, label, dueDate, proyectoId, interesadoName, interesadoId, horasEstimadas, horas_estimadas }) {
     try {
+        const horasRaw = horasEstimadas !== undefined ? horasEstimadas : horas_estimadas;
+        const horas = horasRaw === null || horasRaw === undefined || horasRaw === '' || isNaN(parseFloat(horasRaw))
+            ? null
+            : parseFloat(horasRaw);
         const created = await Tarea.create({
             proyecto_id: proyectoId,
             id,
@@ -81,12 +85,13 @@ async function createTarea({ id, title, description, prioridad, label, dueDate, 
             prioridad,
             label,
             interesado: interesadoName,
-            id_interesado: parseInt(interesadoId), 
-            done:false,
-            duedate: dueDate
+            id_interesado: parseInt(interesadoId),
+            done: false,
+            duedate: dueDate,
+            horas_estimadas: horas
         })
         return created
-    }catch(error){
+    } catch (error) {
         throw error
     }
 }
@@ -113,9 +118,28 @@ async function tareaDone(id, closeDate, observacion) {
     }
 }
 
+async function updateHorasEstimadas(id, horasEstimadas) {
+    try {
+        const horas = horasEstimadas === null || horasEstimadas === undefined || horasEstimadas === '' || isNaN(parseFloat(horasEstimadas))
+            ? null
+            : parseFloat(horasEstimadas);
+        const [updated] = await Tarea.update(
+            { horas_estimadas: horas },
+            { where: { id } }
+        );
+        if (!updated) {
+            throw new Error("Tarea no encontrada o no se pudo actualizar");
+        }
+        return await Tarea.findByPk(id);
+    } catch (error) {
+        throw error;
+    }
+}
+
 module.exports = {
     getTareas,
     createTarea,
     tareaDone,
-    getTareasByUser
+    getTareasByUser,
+    updateHorasEstimadas
 }

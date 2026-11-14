@@ -180,7 +180,7 @@ function RegistrarTiempoModal({
                 </Form.Group>
 
                 <Form.Group className="mb-3">
-                    <Form.Label>Actividad (Gantt)</Form.Label>
+                    <Form.Label>Actividad (Gantt / To Do / Kanban)</Form.Label>
                     {cargando ? (
                         <div className="d-flex align-items-center gap-2 py-1">
                             <Spinner size="sm" animation="border" variant="primary" />

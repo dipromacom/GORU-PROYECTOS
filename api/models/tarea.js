@@ -29,6 +29,10 @@ module.exports = (db, Sequelize) => {
             type: Sequelize.DATE,
             allowNull: true
         },
+        horas_estimadas: {
+            type: Sequelize.DECIMAL(10, 2),
+            allowNull: true,
+        },
         closeDate: {
             type: Sequelize.DATE,
         },

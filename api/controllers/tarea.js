@@ -43,9 +43,9 @@ const getTareasDashboard = async (req, res) => {
     }
 };
 
-const createTarea = async (req,res) => {
-    try{
-        const {task} = req.body
+const createTarea = async (req, res) => {
+    try {
+        const { task } = req.body
         console.log("Nuevo req.body recibido:", req.body);
         await TareaUtils.createTarea(task)
         const { proyectoId } = task
@@ -53,25 +53,25 @@ const createTarea = async (req,res) => {
             proyectoId: parseInt(proyectoId),
             isDone: false // <--- ¡Esto es lo crucial!
         })
-        return res.status(201).json({success:true, data: tareas})
-    }catch(error){
+        return res.status(201).json({ success: true, data: tareas })
+    } catch (error) {
         return res.status(500).json({ success: false, message: error.message });
     }
 }
 
 const createTareaBatch = async (req, res) => {
-    try{
-        const {tasks} = req.body
+    try {
+        const { tasks } = req.body
         let proyectoId = tasks[0].proyectoId
-        for(const task of tasks){
+        for (const task of tasks) {
             await TareaUtils.createTarea(task)
         }
         const tareas = await TareaUtils.getTareas(undefined, undefined, {
             proyectoId,
             isDone: false // <--- ¡Esto es lo crucial!
         })
-        return res.status(201).json({success:true, data: tareas})
-    }catch(error){
+        return res.status(201).json({ success: true, data: tareas })
+    } catch (error) {
         return res.status(500).json({ success: false, message: error.message });
     }
 }
@@ -90,10 +90,28 @@ const markTaskAsDone = async (req, res) => {
     }
 }
 
+const updateTareaHorasEstimadas = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const body = req.body || {};
+        const horasEstimadas = body.horasEstimadas !== undefined ? body.horasEstimadas : body.horas_estimadas;
+        const tareaUpdated = await TareaUtils.updateHorasEstimadas(id, horasEstimadas);
+        const { proyecto_id } = tareaUpdated;
+        const tareas = await TareaUtils.getTareas(undefined, undefined, {
+            proyectoId: proyecto_id,
+            isDone: false
+        });
+        return res.status(200).json({ success: true, data: tareas });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: error.message });
+    }
+}
+
 module.exports = {
     getUndoneTareas,
     createTarea,
     createTareaBatch,
     markTaskAsDone,
+    updateTareaHorasEstimadas,
     getTareasDashboard
 }

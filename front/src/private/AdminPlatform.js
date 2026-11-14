@@ -33,6 +33,7 @@ import {
     putAdminConfigIa,
 } from '../api';
 import { selectors as sessionSelectors } from '../reducers/session';
+import { getPlanEtiquetaComercial } from '../libs/planLicencia';
 import MadurezAdminDetalleModal from '../components/madurezDireccion/MadurezAdminDetalleModal';
 import '../css/Commons.css';
 import './AdminPlatform.css';
@@ -969,11 +970,15 @@ function AdminPlatform({ user }) {
                                                                             onChange={(ev) => updateDraft(u.id, 'tipoLicenciaId', ev.target.value)}
                                                                         >
                                                                             <option value="">—</option>
-                                                                            {tiposLicencia.map((t) => (
-                                                                                <option key={t.id} value={t.id}>
-                                                                                    {t.nombre || `Plan ${t.id}`}
-                                                                                </option>
-                                                                            ))}
+                                                                            {tiposLicencia.map((t) => {
+                                                                                const nombre = t.nombre || `Plan ${t.id}`;
+                                                                                const etiqueta = getPlanEtiquetaComercial(t.id);
+                                                                                return (
+                                                                                    <option key={t.id} value={t.id}>
+                                                                                        {etiqueta ? `${nombre} (${etiqueta})` : nombre}
+                                                                                    </option>
+                                                                                );
+                                                                            })}
                                                                         </Form.Control>
                                                                     </td>
                                                                     <td style={{ minWidth: 200 }}>

@@ -83,9 +83,13 @@ function Timesheet({ user, tasks, entries, loading, saving, submitting, alertMes
         if (val !== '' && (isNaN(numVal) || numVal < 0)) return;
         if (numVal > 24) numVal = 24;
 
-        // Validar contra esfuerzo restante de la tarea
+        // Validar contra esfuerzo restante de la tarea (solo si tiene estimación)
         const task = tasks.find(t => t.id === taskId);
-        if (task && val !== '') {
+        const tieneEstimacion = task && task.esfuerzoAsignadoUsuario !== undefined &&
+            task.esfuerzoAsignadoUsuario !== null &&
+            !isNaN(Number(task.esfuerzoAsignadoUsuario)) &&
+            Number(task.esfuerzoAsignadoUsuario) > 0;
+        if (task && val !== '' && tieneEstimacion) {
             // Calcular horas ya enviadas históricamente
             const horasEnviadas = task.horasEnviadasUsuario || 0;
             // Sumar horas ingresadas en el periodo actual para esta tarea excepto la celda actual
@@ -437,11 +441,17 @@ function Timesheet({ user, tasks, entries, loading, saving, submitting, alertMes
 
     // Función auxiliar para renderizar una fila de tarea
     function renderTaskRow(task, projectId, indentLevel = 4) {
-        const esfuerzoRestante = task.esfuerzoRestante !== undefined ? task.esfuerzoRestante : task.duration * 8;
-        const esfuerzoAsignado = task.esfuerzoAsignadoUsuario !== undefined && task.esfuerzoAsignadoUsuario !== null
-            ? Number(task.esfuerzoAsignadoUsuario)
-            : (task.duration || 0) * 8;
-        const isCompleted = task.progress >= 100 || esfuerzoRestante <= 0;
+        const tieneEstimacion = task.esfuerzoAsignadoUsuario !== undefined &&
+            task.esfuerzoAsignadoUsuario !== null &&
+            !isNaN(Number(task.esfuerzoAsignadoUsuario)) &&
+            Number(task.esfuerzoAsignadoUsuario) > 0;
+        const esfuerzoAsignado = tieneEstimacion ? Number(task.esfuerzoAsignadoUsuario) : null;
+        const esfuerzoRestante = tieneEstimacion
+            ? (task.esfuerzoRestante !== undefined && task.esfuerzoRestante !== null
+                ? Number(task.esfuerzoRestante)
+                : Number(task.duration || 0) * 8)
+            : null;
+        const isCompleted = tieneEstimacion && (task.progress >= 100 || esfuerzoRestante <= 0);
 
         return (
             <tr key={task.id} className="timesheet-row-task">
@@ -450,16 +460,30 @@ function Timesheet({ user, tasks, entries, loading, saving, submitting, alertMes
                     <span className="fw-medium">{task.name}</span>
                 </td>
                 <td className="text-center">
-                    <span className="timesheet-assigned-badge">
-                        <i className="bi bi-bullseye" />
-                        {esfuerzoAsignado.toFixed(1)}h
-                    </span>
+                    {esfuerzoAsignado !== null ? (
+                        <span className="timesheet-assigned-badge">
+                            <i className="bi bi-bullseye" />
+                            {esfuerzoAsignado.toFixed(1)}h
+                        </span>
+                    ) : (
+                        <span className="timesheet-effort-badge no-estimate" title="Sin estimación de esfuerzo">
+                            <i className="bi bi-dash-circle" />
+                            —
+                        </span>
+                    )}
                 </td>
                 <td className="text-center">
-                    <span className={`timesheet-effort-badge ${isCompleted ? 'completed' : esfuerzoRestante < 5 ? 'critical' : ''}`}>
-                        <i className="bi bi-clock" />
-                        {esfuerzoRestante.toFixed(1)}h
-                    </span>
+                    {esfuerzoRestante !== null ? (
+                        <span className={`timesheet-effort-badge ${isCompleted ? 'completed' : esfuerzoRestante < 5 ? 'critical' : ''}`}>
+                            <i className="bi bi-clock" />
+                            {esfuerzoRestante.toFixed(1)}h
+                        </span>
+                    ) : (
+                        <span className="timesheet-effort-badge no-estimate" title="Sin estimación de esfuerzo">
+                            <i className="bi bi-dash-circle" />
+                            —
+                        </span>
+                    )}
                 </td>
                 {daysArray.map(d => {
                     const dStr = d.format('YYYY-MM-DD');
@@ -468,6 +492,7 @@ function Timesheet({ user, tasks, entries, loading, saving, submitting, alertMes
                     const entry = entries[key];
                     const horasVal = entry?.horas !== undefined && entry?.horas !== null ? entry.horas : '';
                     const isSubmitted = entry?.estado === 'enviado';
+                    const isOverDay = horasVal !== '' && Number(dayTotals[dStr] || 0) > 8;
 
                     return (
                         <td key={dStr} className={`timesheet-input-cell ${isWeekend ? 'timesheet-th-day weekend' : ''}`}>
@@ -481,7 +506,7 @@ function Timesheet({ user, tasks, entries, loading, saving, submitting, alertMes
                                     value={horasVal}
                                     placeholder="-"
                                     onChange={(e) => handleHoursChange(task.id, dStr, projectId, e.target.value)}
-                                    className={`timesheet-input ${horasVal ? 'has-value' : ''} ${isSubmitted ? 'is-submitted' : ''} ${isWeekend ? 'is-weekend' : ''}`}
+                                    className={`timesheet-input ${horasVal ? 'has-value' : ''} ${isSubmitted ? 'is-submitted' : ''} ${isWeekend ? 'is-weekend' : ''} ${isOverDay ? 'is-over-day' : ''}`}
                                     title={isSubmitted ? `Enviado el ${moment(entry.fecha_envio).format('DD/MM/YYYY')}` : `Registrar horas (${d.format('DD/MM')})`}
                                 />
                                 {isSubmitted && (

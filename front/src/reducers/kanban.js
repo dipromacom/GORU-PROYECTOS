@@ -40,9 +40,9 @@ export const actions = {
         statusId: idField, statusTitle: title
     }),
 
-    createTask: ({ content, priority, statusId, interesadoId, deadline, closed_at, observacion }) => ({
+    createTask: ({ content, priority, color, statusId, interesadoId, deadline, horas_estimadas, closed_at, observacion }) => ({
         type: types.CREATE_TASK,
-        taskContent: content, priority, statusId, interesadoId, deadline, closed_at, observacion
+        taskContent: content, priority, color, statusId, interesadoId, deadline, horas_estimadas, closed_at, observacion
     }),
 
     moveTask: ({ destination, source, draggableId }) => ({
@@ -50,9 +50,9 @@ export const actions = {
         destination, source, draggableId
     }),
 
-    editTask: ({ id, content, priority, interesadoId, deadline, closed_at, observacion }) => ({
+    editTask: ({ id, content, priority, color, interesadoId, deadline, horas_estimadas, closed_at, observacion }) => ({
         type: types.EDIT_TASK,
-        taskId: id, taskContent: content, priority, interesadoId, deadline, closed_at, observacion
+        taskId: id, taskContent: content, priority, color, interesadoId, deadline, horas_estimadas, closed_at, observacion
     }),
 
     deleteTask: ({ id }) => ({
@@ -170,8 +170,10 @@ const kanbanReducer = (state = defaultState, action = {}) => {
                             id: uuid_task,
                             content: taskContent || "New Task",
                             priority: "none",
+                            color: action.color || null,
                             interesadoId: action.interesadoId || null,
                             deadline: action.deadline || null,
+                            horas_estimadas: action.horas_estimadas !== undefined ? action.horas_estimadas : null,
                             closed_at: action.closed_at || null,
                             observacion: action.observacion || null,
                         },
@@ -201,12 +203,18 @@ const kanbanReducer = (state = defaultState, action = {}) => {
                             ...state.tasks.byId[taskId],
                             content: taskContent,
                             priority: action.priority || state.tasks.byId[taskId].priority,
+                            color: action.color !== undefined
+                                ? action.color
+                                : state.tasks.byId[taskId].color,
                             interesadoId: action.interesadoId !== undefined
                                 ? action.interesadoId
                                 : state.tasks.byId[taskId].interesadoId,
                             deadline: action.deadline !== undefined
                                 ? action.deadline
                                 : state.tasks.byId[taskId].deadline,
+                            horas_estimadas: action.horas_estimadas !== undefined
+                                ? action.horas_estimadas
+                                : state.tasks.byId[taskId].horas_estimadas,
                             closed_at: action.closed_at !== undefined
                                 ? action.closed_at
                                 : state.tasks.byId[taskId].closed_at,

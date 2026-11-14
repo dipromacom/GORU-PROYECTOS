@@ -7,8 +7,22 @@ import { DotLottieReact } from '@lottiefiles/dotlottie-react';
 import { ProgressBar, Row, Col } from "react-bootstrap";
 import moment from "moment";
 
-const TodoList = ({ toDo = [], persona, usuario, setToDos, enableCheck = true, setTaskFilter, addTaskCallback, markAsDoneCallback, interesado, ejecutado, cerrado, onPerformanceChange = () => { }, projectId, proyectoId }) => {
+const TodoList = ({ toDo = [], persona, usuario, setToDos, enableCheck = true, setTaskFilter, addTaskCallback, markAsDoneCallback, updateHorasEstimadasCallback, interesado, ejecutado, cerrado, onPerformanceChange = () => { }, projectId, proyectoId }) => {
     const [labels, setLabels] = useState([])
+
+    const updateHorasEstimadas = (id, horas) => {
+        if (typeof updateHorasEstimadasCallback === 'function') {
+            updateHorasEstimadasCallback(id, horas);
+        } else if (typeof setToDos === 'function') {
+            setToDos(prev => (prev || []).map(todo => {
+                if (!todo) return todo;
+                if (todo.id === id) {
+                    return { ...todo, horas_estimadas: horas };
+                }
+                return todo;
+            }));
+        }
+    }
 
     const markAsDone = (id, closeDate, observacion) => {
         if (typeof markAsDoneCallback === 'function') {
@@ -119,6 +133,7 @@ const TodoList = ({ toDo = [], persona, usuario, setToDos, enableCheck = true, s
                                     enableCheck={enableCheck}
                                     {...item}
                                     onComplete={(id, closeDate, observacion) => markAsDone(id, closeDate, observacion)}
+                                    onUpdateHorasEstimadas={updateHorasEstimadas}
                                     onDelete={id => deleteItemHandler(id)}
                                     forceVisible // 🔹 nueva prop para evitar estilos raros
                                     cerrado={cerrado}

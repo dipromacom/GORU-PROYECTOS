@@ -9,17 +9,17 @@ import { connect } from "react-redux";
 import ContactPopup from "../components/contactPopup/ContactPopup";
 import { selectors as sessionSelectors } from "../reducers/session";
 
-function Default({ dispatch, component, isAuthenticated, ...props }) {
+function Default({ dispatch, component, isAuthenticated, user, ...props }) {
 
   useEffect(() => {
     function validateSession() {
-      if (isAuthenticated) {
+      if (isAuthenticated && user) {
         dispatch(routesActions.goTo("membership"))
       }
     }
 
     validateSession();
-  }, [isAuthenticated]);
+  }, [isAuthenticated, user]);
 
   function goToLogin() {
     dispatch(routesActions.goTo("login"));
@@ -128,6 +128,7 @@ function Default({ dispatch, component, isAuthenticated, ...props }) {
 
 const mapStateToProps = state => ({
   isAuthenticated: sessionSelectors.getIsAuthenticated(state),
+  user: sessionSelectors.getUser(state),
 });
 
 export default connect(mapStateToProps)(Default);

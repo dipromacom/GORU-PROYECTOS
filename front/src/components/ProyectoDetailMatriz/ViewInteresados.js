@@ -416,7 +416,7 @@ export const ViewInteresados = ({
                         <FaArrowLeft size={16} /> Volver a la lista
                     </button>
 
-                    <Interesado Interesadoid={verInteresado.id} toDo={toDo} markAsDoneCallback={markAsDoneCallback} esPrograma={esPrograma} />
+                    <Interesado Interesadoid={verInteresado.id} toDo={toDo} markAsDoneCallback={markAsDoneCallback} esPrograma={esPrograma} onSaved={() => setVerInteresado(null)} />
                 </>
             )}
 

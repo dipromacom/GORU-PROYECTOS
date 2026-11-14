@@ -4,7 +4,7 @@ import { createBrowserHistory } from "history";
 import createSagaMiddleware from "redux-saga";
 import createRootReducer from "./reducers";
 import rootSaga from "./sagas";
-import { persistStore, persistReducer } from "redux-persist";
+import { persistStore, persistReducer, createTransform } from "redux-persist";
 import storage from "redux-persist/lib/storage";
 
 const history = createBrowserHistory()
@@ -24,9 +24,28 @@ const rootReducer = (state, action) => {
   return appReducer(state, action);
 }
 
+const sanitizeSession = (state, key) => {
+  if (key !== 'session' || !state) {
+    return state;
+  }
+  return {
+    ...state,
+    isAuthenticated: null,
+    isAuthenticating: false,
+    isValidatingSession: false,
+  };
+};
+
+const sessionTransform = createTransform(
+  sanitizeSession,
+  sanitizeSession,
+  { whitelist: ['session'] }
+);
+
 const persistedReducer = persistReducer({
   key: 'root',
-  storage
+  storage,
+  transforms: [sessionTransform]
 }, rootReducer);
 
 const store = createStore(persistedReducer, composeEnhancers(applyMiddleware(routerMiddleware(history), sagaMiddleware)));

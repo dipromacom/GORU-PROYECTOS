@@ -2,13 +2,29 @@
     font-size: small
 }
 
-.kanban-task  .float-right{
+.kanban-task .float-right {
     position: absolute !important;
     right: 16px;
     top: 16px;
 }
 
 
-.kanban-task .edit, .kanban-task .delete {
+.kanban-task .edit,
+.kanban-task .delete {
     background-color: white;
+}
+
+.kanban-color-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1px solid #ced4da;
+    margin-right: 4px;
+    padding: 0;
+    cursor: pointer;
+}
+
+.kanban-color-dot.active {
+    border: 2px solid #495057;
+    box-shadow: 0 0 0 1px #fff inset;
 }

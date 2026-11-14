@@ -15,6 +15,7 @@ export const types = {
 
   GET_CURRENT_SESSION_REQUEST: "session/GET_CURRENT_SESSION",
   GET_CURRENT_SESSION_SUCCESS: "session/GET_CURRENT_SUCCESS",
+  GET_CURRENT_SESSION_ERROR: "session/GET_CURRENT_SESSION_ERROR",
   GET_CURRENT_SESSION_FINISH: "session/GET_CURRENT_SESSION_FINISH",
 
   SET_MEMBRESIA_REQUEST: "session/SET_MEMBRESIA_REQUEST",
@@ -169,6 +170,7 @@ const sessionReducer = (state = defaultState, action = {}) => {
         isAuthenticating: false,
         userAws: null,
         userSystem: null,
+        jwtToken: null,
         membershipNavMode: null,
       };
 
@@ -222,6 +224,18 @@ const sessionReducer = (state = defaultState, action = {}) => {
         ...state,
         isValidatingSession: false,
         isAuthenticated: true
+      };
+
+    case types.GET_CURRENT_SESSION_ERROR:
+      return {
+        ...state,
+        isValidatingSession: false,
+        isAuthenticated: false,
+        isAuthenticating: false,
+        userAws: null,
+        userSystem: null,
+        jwtToken: null,
+        membershipNavMode: null,
       };
 
     case types.GET_CURRENT_SESSION_FINISH:

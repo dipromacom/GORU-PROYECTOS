@@ -15,12 +15,20 @@ module.exports = (db, Sequelize) => {
         priority: {
             type: Sequelize.STRING(100),
         },
+        color: {
+            type: Sequelize.STRING(20),
+            allowNull: true,
+        },
         interesadoId: {
             type: Sequelize.INTEGER,
         },
         deadline: {
             type: Sequelize.DATE,
             allowNull: true
+        },
+        horas_estimadas: {
+            type: Sequelize.DECIMAL(10, 2),
+            allowNull: true,
         },
         closed_at: {
             type: Sequelize.DATE,

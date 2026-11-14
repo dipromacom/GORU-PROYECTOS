@@ -22,7 +22,7 @@ import {
 
 const PLAN_BLOCKED_LABEL = "NO INCLUIDO";
 
-function Membership({ dispatch, isLoading, user, persona }) {
+function Membership({ dispatch, isLoading, user, persona, isValidatingSession, isAuthenticating }) {
   const [isMembershipSelected, setIsMembershipSelected] = useState(null);
   const [nombre, setNombre] = useState("");
   const [value, setValue] = useState("");
@@ -32,14 +32,16 @@ function Membership({ dispatch, isLoading, user, persona }) {
 
   useEffect(() => {
     if (!user) {
-      dispatch(routesActions.goTo("login"));
+      if (!isValidatingSession && !isAuthenticating) {
+        dispatch(routesActions.goTo("login"));
+      }
       return;
     }
     if (value && !allowed.has(value)) {
       setValue("");
       setIsMembershipSelected(null);
     }
-  }, [user, value, allowed, dispatch]);
+  }, [user, value, allowed, dispatch, isValidatingSession, isAuthenticating]);
 
   useEffect(() => {
     function onLoad() {
@@ -127,13 +129,7 @@ function Membership({ dispatch, isLoading, user, persona }) {
         {!hasLicencia && (
           <Alert variant="warning" className="mx-3">
             Su cuenta no tiene un tipo de licencia asignado. No puede continuar hasta que un administrador
-            asigne un plan en el sistema. Si cree que es un error, contacte a soporte o{' '}
-            <span
-              onClick={handleLogout}
-              style={{ textDecoration: 'underline', cursor: 'pointer', fontWeight: 'bold' }}
-            >
-              cierre sesión aquí
-            </span>.
+            asigne un plan en el sistema. Si cree que es un error, contacte a soporte.
           </Alert>
         )}
 
@@ -199,6 +195,9 @@ const mapStateToProps = state => ({
   isLoading: usuarioSelectors.getIsLoading(state),
   user: sessionSelectors.getUser(state),
   persona: personaSelectors.getPersona(state),
+  isValidatingSession: sessionSelectors.getIsValidatingSession(state),
+  isAuthenticating: sessionSelectors.getIsAuthenticating(state),
 });
 
 export default connect(mapStateToProps)(Membership);
+

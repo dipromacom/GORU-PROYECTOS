@@ -8,7 +8,7 @@ import TodoItem from '../todoList/TodoItem'
 import { actions, selectors } from "../../reducers/project";
 import './Interesado.css';
 
-export const Interesado = ({ props, setToDos, Interesadoid, tareas, toDo, enableCheck = true, markAsDoneCallback, esPrograma }) => {
+export const Interesado = ({ props, setToDos, Interesadoid, tareas, toDo, enableCheck = true, markAsDoneCallback, esPrograma, onSaved }) => {
     const dispatch = useDispatch();
     const interesados = useSelector(state => state.project.interesados);
 
@@ -201,10 +201,10 @@ export const Interesado = ({ props, setToDos, Interesadoid, tareas, toDo, enable
             responsableEstrategia: ""
         };
         dispatch(actions.updateInterested(updatedData));
-        setTimeout(() => {
-            window.location.reload(); // Recarga la página después de 1 segundo
-        }, 300);
         toggleEditMode();
+        if (typeof onSaved === "function") {
+            onSaved();
+        }
     };
 
     const hasChanges = () => {

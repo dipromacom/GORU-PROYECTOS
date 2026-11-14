@@ -1,13 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Button, Card, Col, Form, Modal, Row } from "react-bootstrap";
+import { Badge, Button, Col, Form, Modal, Row, Table } from "react-bootstrap";
 import { toast } from "react-toastify";
 import moment from "moment";
+import { pdf } from "@react-pdf/renderer";
 import {
     getLeccionesProyecto,
     postLeccionProyecto,
     putLeccionProyecto,
     deleteLeccionProyecto,
 } from "../../api";
+import SolicitarAprobacionModal from "../aprobaciones/SolicitarAprobacionModal";
+import LeccionAprendidaPdf from "./LeccionAprendidaPdf";
 
 export const CATEGORIAS_LECCION = ["Técnica", "Gestión", "Equipo", "Proceso", "Otra"];
 
@@ -86,16 +89,20 @@ const FORM_VACIO = () => ({
     fecha: moment().format("YYYY-MM-DD"),
 });
 
+const PALABRA_CONFIRMACION = "ELIMINAR";
+
 /**
  * Módulo de Lecciones Aprendidas (Punto 14).
- * Disponible durante todo el ciclo de vida del proyecto (no solo al cerrar).
+ * Se muestra como una lista ordenada dentro de su propia sub pestaña,
+ * disponible en proyectos y programas.
  *
  * @param {number|string} proyectoId
  * @param {*} lecciones          Valor inicial (JSONB del proyecto); se refresca vía API.
  * @param {boolean} puedeGestionar
  * @param {(lista: Array) => void} [onChange] Notifica la lista actualizada al padre.
+ * @param {object} [projectDetail] Datos del proyecto para el PDF.
  */
-function LeccionesAprendidas({ proyectoId, lecciones, puedeGestionar = true, onChange }) {
+function LeccionesAprendidas({ proyectoId, lecciones, puedeGestionar = true, onChange, projectDetail }) {
     const [items, setItems] = useState(() => normalizarLecciones(lecciones));
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -103,6 +110,8 @@ function LeccionesAprendidas({ proyectoId, lecciones, puedeGestionar = true, onC
     const [editingId, setEditingId] = useState(null);
     const [form, setForm] = useState(FORM_VACIO());
     const [deleteTarget, setDeleteTarget] = useState(null);
+    const [deleteConfirmText, setDeleteConfirmText] = useState("");
+    const [leccionToApprove, setLeccionToApprove] = useState(null);
 
     const onChangeRef = useRef(onChange);
     useEffect(() => {
@@ -199,8 +208,17 @@ function LeccionesAprendidas({ proyectoId, lecciones, puedeGestionar = true, onC
         }
     };
 
+    const cerrarDelete = () => {
+        setDeleteTarget(null);
+        setDeleteConfirmText("");
+    };
+
     const eliminar = async () => {
         if (!deleteTarget) return;
+        if (deleteConfirmText !== PALABRA_CONFIRMACION) {
+            toast.warn(`Escriba ${PALABRA_CONFIRMACION} para confirmar la eliminación.`);
+            return;
+        }
         setSaving(true);
         try {
             const res = await deleteLeccionProyecto(proyectoId, deleteTarget.id);
@@ -216,7 +234,33 @@ function LeccionesAprendidas({ proyectoId, lecciones, puedeGestionar = true, onC
             );
         } finally {
             setSaving(false);
-            setDeleteTarget(null);
+            cerrarDelete();
+        }
+    };
+
+    const handleDownloadPdf = async (leccion) => {
+        try {
+            const tipo = TIPOS_LECCION[leccion.tipo] || TIPOS_LECCION.mejora;
+            const blob = await pdf(
+                <LeccionAprendidaPdf
+                    leccion={{ ...leccion, tipoLabel: tipo.label }}
+                    proyecto={projectDetail}
+                />
+            ).toBlob();
+
+            const nombre = (leccion.titulo || "leccion")
+                .toString()
+                .replace(/[^\w-]+/g, "_")
+                .slice(0, 40);
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `Leccion_Aprendida_${nombre}.pdf`;
+            link.click();
+            URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error("Error al generar PDF de la lección:", error);
+            toast.error("Hubo un error al generar el PDF de la lección.");
         }
     };
 
@@ -229,17 +273,20 @@ function LeccionesAprendidas({ proyectoId, lecciones, puedeGestionar = true, onC
     }, [items]);
 
     return (
-        <div className="lecciones-aprendidas-container">
-            <div className="d-flex justify-content-between align-items-center mb-3">
+        <div className="lecciones-aprendidas-container mt-4 p-4 border rounded bg-light">
+            <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                 <div>
-                    <h5 className="mb-0" style={{ color: "#0056b3" }}>Lecciones Aprendidas</h5>
-                    <small className="text-muted">
+                    <h4 className="mb-2">
+                        <i className="bi bi-journal-check me-2"></i>
+                        Lecciones Aprendidas - {projectDetail?.nombre}
+                    </h4>
+                    <p className="text-muted mb-0">
                         Documente experiencias en cualquier momento del proyecto. Se reflejan en las estadísticas del programa.
-                    </small>
+                    </p>
                 </div>
                 {puedeGestionar && (
-                    <Button variant="success" onClick={abrirNueva}>
-                        <i className="bi bi-plus-lg mr-1" /> Agregar lección
+                    <Button variant="primary" className="d-flex align-items-center" onClick={abrirNueva}>
+                        <i className="bi bi-plus-circle me-2" /> Agregar Lección
                     </Button>
                 )}
             </div>
@@ -251,54 +298,105 @@ function LeccionesAprendidas({ proyectoId, lecciones, puedeGestionar = true, onC
                 <Badge variant="info">Mejora: {resumen.porTipo.mejora}</Badge>
             </div>
 
-            {loading ? (
-                <p className="text-muted">Cargando lecciones…</p>
-            ) : items.length === 0 ? (
-                <Card className="border-0 shadow-sm">
-                    <Card.Body className="text-center text-muted py-5">
-                        Aún no hay lecciones registradas para este proyecto.
-                        {puedeGestionar && " Usá «Agregar lección» para comenzar."}
-                    </Card.Body>
-                </Card>
-            ) : (
-                <Row>
-                    {items.map((l) => {
-                        const tipo = TIPOS_LECCION[l.tipo] || TIPOS_LECCION.mejora;
-                        return (
-                            <Col xs={12} md={6} lg={4} key={l.id} className="mb-3">
-                                <Card className="h-100 shadow-sm border-0">
-                                    <Card.Body>
-                                        <div className="d-flex justify-content-between align-items-start mb-2">
-                                            <strong className="text-primary">{l.titulo || "(Sin título)"}</strong>
-                                            <Badge variant={tipo.variant}>{tipo.label}</Badge>
-                                        </div>
-                                        <div className="mb-2">
-                                            <Badge variant="light" className="border text-dark mr-2">{l.categoria}</Badge>
-                                            {l.fecha && (
-                                                <small className="text-muted">{moment(l.fecha).format("DD/MM/YYYY")}</small>
-                                            )}
-                                        </div>
-                                        <p className="mb-2" style={{ whiteSpace: "pre-wrap" }}>{l.descripcion}</p>
+            <div className="table-responsive">
+                <Table striped bordered hover>
+                    <thead className="table-light">
+                        <tr>
+                            <th>Lección</th>
+                            <th className="text-center">Categoría</th>
+                            <th className="text-center">Tipo</th>
+                            <th className="text-center">Fecha</th>
+                            <th className="text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {items.map((l) => {
+                            const tipo = TIPOS_LECCION[l.tipo] || TIPOS_LECCION.mejora;
+                            return (
+                                <tr key={l.id}>
+                                    <td>
+                                        <strong>{l.titulo || "(Sin título)"}</strong>
+                                        {l.descripcion && (
+                                            <div className="text-muted small" style={{ whiteSpace: "pre-wrap" }}>
+                                                {l.descripcion}
+                                            </div>
+                                        )}
                                         {l.autorNombre && (
                                             <small className="text-muted d-block">Autor: {l.autorNombre}</small>
                                         )}
-                                        {puedeGestionar && (
-                                            <div className="mt-3 d-flex">
-                                                <Button size="sm" variant="outline-primary" className="mr-2" onClick={() => abrirEditar(l)}>
-                                                    <i className="bi bi-pencil" /> Editar
+                                    </td>
+                                    <td className="text-center">
+                                        <Badge variant="light" className="border text-dark">{l.categoria}</Badge>
+                                    </td>
+                                    <td className="text-center">
+                                        <Badge variant={tipo.variant}>{tipo.label}</Badge>
+                                    </td>
+                                    <td className="text-center">
+                                        {l.fecha ? moment(l.fecha).format("DD/MM/YYYY") : "—"}
+                                    </td>
+                                    <td className="text-center">
+                                        <div className="d-flex gap-2 justify-content-center">
+                                            {puedeGestionar && (
+                                                <Button
+                                                    variant="outline-warning"
+                                                    size="sm"
+                                                    className="text-dark"
+                                                    title="Enviar a flujo de aprobación"
+                                                    onClick={() => setLeccionToApprove(l)}
+                                                >
+                                                    <i className="bi bi-send-check me-1"></i>
+                                                    Aprobar
                                                 </Button>
-                                                <Button size="sm" variant="outline-danger" onClick={() => setDeleteTarget(l)}>
-                                                    <i className="bi bi-trash" /> Eliminar
+                                            )}
+                                            {puedeGestionar && (
+                                                <Button
+                                                    variant="outline-primary"
+                                                    size="sm"
+                                                    onClick={() => abrirEditar(l)}
+                                                >
+                                                    <i className="bi bi-pencil me-1"></i>
+                                                    Editar
                                                 </Button>
-                                            </div>
-                                        )}
-                                    </Card.Body>
-                                </Card>
-                            </Col>
-                        );
-                    })}
-                </Row>
-            )}
+                                            )}
+                                            <Button
+                                                variant="outline-success"
+                                                size="sm"
+                                                onClick={() => handleDownloadPdf(l)}
+                                            >
+                                                <i className="bi bi-file-earmark-pdf me-1"></i>
+                                                PDF
+                                            </Button>
+                                            {puedeGestionar && (
+                                                <Button
+                                                    variant="outline-danger"
+                                                    size="sm"
+                                                    onClick={() => { setDeleteTarget(l); setDeleteConfirmText(""); }}
+                                                >
+                                                    <i className="bi bi-trash me-1"></i>
+                                                    Eliminar
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                        {!loading && items.length === 0 && (
+                            <tr>
+                                <td colSpan="5" className="text-center text-muted py-4">
+                                    <i className="bi bi-inbox fs-1 d-block mb-2"></i>
+                                    Aún no hay lecciones registradas para este proyecto
+                                </td>
+                            </tr>
+                        )}
+                        {loading && (
+                            <tr>
+                                <td colSpan="5" className="text-center text-muted py-4">Cargando lecciones…</td>
+                            </tr>
+                        )}
+                    </tbody>
+                </Table>
+            </div>
 
             {/* Formulario (alta/edición) */}
             <Modal show={showForm} onHide={() => setShowForm(false)} centered size="lg">
@@ -375,19 +473,57 @@ function LeccionesAprendidas({ proyectoId, lecciones, puedeGestionar = true, onC
                 </Modal.Footer>
             </Modal>
 
-            {/* Confirmación de borrado */}
-            <Modal show={!!deleteTarget} onHide={() => setDeleteTarget(null)} centered>
+            {/* Confirmación de borrado con doble validación */}
+            <Modal show={!!deleteTarget} onHide={cerrarDelete} centered>
                 <Modal.Header closeButton>
                     <Modal.Title>Eliminar lección</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
-                    ¿Está seguro que desea eliminar la lección <strong>{deleteTarget?.titulo || "(Sin título)"}</strong>?
+                    <p className="text-danger fw-semibold">
+                        <i className="bi bi-exclamation-triangle me-2" />
+                        Esta acción no se puede deshacer.
+                    </p>
+                    <p>
+                        ¿Está seguro que desea eliminar la lección{" "}
+                        <strong>{deleteTarget?.titulo || "(Sin título)"}</strong>?
+                    </p>
+                    <Form.Group>
+                        <Form.Label>
+                            Escriba <strong>{PALABRA_CONFIRMACION}</strong> para confirmar:
+                        </Form.Label>
+                        <Form.Control
+                            value={deleteConfirmText}
+                            onChange={(e) => setDeleteConfirmText(e.target.value)}
+                            placeholder={PALABRA_CONFIRMACION}
+                        />
+                    </Form.Group>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setDeleteTarget(null)} disabled={saving}>Cancelar</Button>
-                    <Button variant="danger" onClick={eliminar} disabled={saving}>Eliminar</Button>
+                    <Button variant="secondary" onClick={cerrarDelete} disabled={saving}>Cancelar</Button>
+                    <Button
+                        variant="danger"
+                        onClick={eliminar}
+                        disabled={deleteConfirmText !== PALABRA_CONFIRMACION || saving}
+                    >
+                        {saving ? "Eliminando…" : "Eliminar"}
+                    </Button>
                 </Modal.Footer>
             </Modal>
+
+            {/* Enviar a flujo de aprobación */}
+            <SolicitarAprobacionModal
+                show={!!leccionToApprove}
+                onHide={() => setLeccionToApprove(null)}
+                proyectoId={proyectoId}
+                moduloTipo="LECCION_APRENDIDA"
+                referenciaId={leccionToApprove?.id}
+                tituloDefault={
+                    leccionToApprove
+                        ? `Aprobación de Lección Aprendida: ${leccionToApprove.titulo || ''}`
+                        : 'Aprobación de Lección Aprendida'
+                }
+                snapshotData={leccionToApprove}
+            />
         </div>
     );
 }

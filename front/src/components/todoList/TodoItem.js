@@ -1,7 +1,7 @@
 import { Card, Form, Modal, Button } from 'react-bootstrap';
 import './TodoItem.css';
 import { CriticalBadgeFromText } from '../badge/Badge';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import moment from 'moment';
 import RegistrarTiempoModal from '../timesheet/RegistrarTiempoModal';
 
@@ -11,6 +11,9 @@ const TodoItem = ({
     close, cerrado, setTaskFilter, proyectoId, usuarioId, nombreUsuario
     , closeDate: taskCloseDate
     , observacion: taskObservacion
+    , horas_estimadas: horasEstimadasGuardadas
+    , horasEstimadas: horasEstimadasLegacy
+    , onUpdateHorasEstimadas
 }) => {
     const [doneItem, setDoneItem] = useState(done);
     const [hover, setHover] = useState(false);
@@ -18,6 +21,23 @@ const TodoItem = ({
     const [closeDate, setCloseDate] = useState("");
     const [observacion, setObservacion] = useState("");
     const [showTimeModal, setShowTimeModal] = useState(false);
+    const horasGuardadas = horasEstimadasGuardadas !== undefined ? horasEstimadasGuardadas : horasEstimadasLegacy;
+    const [horasEstimadas, setHorasEstimadas] = useState(horasGuardadas ?? "");
+
+    useEffect(() => {
+        setHorasEstimadas(horasGuardadas ?? "");
+    }, [horasGuardadas]);
+
+    const commitHorasEstimadas = () => {
+        if (typeof onUpdateHorasEstimadas !== 'function') return;
+        const raw = horasEstimadas;
+        const value = raw === "" || raw === null || isNaN(parseFloat(raw)) ? null : parseFloat(raw);
+        const current = horasGuardadas === null || horasGuardadas === undefined || horasGuardadas === ""
+            ? null
+            : parseFloat(horasGuardadas);
+        if (value === current) return;
+        onUpdateHorasEstimadas(id, value);
+    };
 
     const handleOpenModal = () => setShowModal(true);
     const handleCloseModal = () => {
@@ -102,6 +122,33 @@ const TodoItem = ({
                                             <i className='bi bi-tag mr-2' />{label}
                                         </div>
                                     }
+                                </div>
+                                <div className='flex-fill'>
+                                    {typeof onUpdateHorasEstimadas === 'function' && !disableActions ? (
+                                        <div className='d-flex align-items-center'>
+                                            <i className='bi bi-hourglass-split mr-2' />
+                                            <Form.Control
+                                                type="number"
+                                                min="0"
+                                                step="0.5"
+                                                size="sm"
+                                                placeholder="Horas est."
+                                                title="Horas estimadas"
+                                                style={{ maxWidth: '100px' }}
+                                                value={horasEstimadas}
+                                                onChange={(e) => setHorasEstimadas(e.target.value)}
+                                                onBlur={commitHorasEstimadas}
+                                                onKeyPress={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                                            />
+                                        </div>
+                                    ) : (
+                                        horasGuardadas !== null && horasGuardadas !== undefined && horasGuardadas !== '' && (
+                                            <div>
+                                                <i className='bi bi-hourglass-split mr-2' />
+                                                {parseFloat(horasGuardadas)} h estimadas
+                                            </div>
+                                        )
+                                    )}
                                 </div>
                             </div>
                         </div>

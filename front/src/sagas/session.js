@@ -1,10 +1,23 @@
-import { call, put, takeLatest } from "redux-saga/effects";
-import { types } from "../reducers/session";
+import { call, put, select, takeLatest } from "redux-saga/effects";
+import { types, selectors as sessionSelectors } from "../reducers/session";
 import { Auth } from "aws-amplify";
 import { push } from "connected-react-router";
 import { onError } from "../libs/errorLib";
-import { createUsuario, getToken, validateEmail, getUsuariosByEmpresa } from "../api";
+import { createUsuario, getToken, validateEmail, getUsuariosByEmpresa, getUsuarioById } from "../api";
 import { defaultMembershipNavFromPlan } from "../libs/planLicencia";
+
+function decodeJwtPayload(token) {
+  if (!token) return null;
+  try {
+    const payload = token.split(".")[1];
+    if (!payload) return null;
+    const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+    return JSON.parse(atob(padded));
+  } catch (e) {
+    return null;
+  }
+}
 
 const sagas = [
   takeLatest(types.LOGIN_REQUEST, login),
@@ -121,13 +134,51 @@ function* logOut() {
 
 }
 
+function* restoreUserSystem() {
+  const userSystem = yield select(sessionSelectors.getUser);
+  if (userSystem && userSystem.id) return userSystem;
+
+  const jwtToken = yield select(sessionSelectors.getJwtToken);
+  const payload = decodeJwtPayload(jwtToken);
+  if (!payload || !payload.id) return null;
+
+  try {
+    const response = yield call(getUsuarioById, payload.id);
+    const usuario = response.data && response.data.data;
+    if (!usuario || !usuario.id) return null;
+    yield put({ type: types.REFRESH_USER_SYSTEM, userSystem: usuario });
+    yield put({
+      type: types.SET_MEMBERSHIP_NAV_MODE,
+      membershipNavMode: defaultMembershipNavFromPlan(usuario),
+    });
+    return usuario;
+  } catch (e) {
+    onError(e);
+    return null;
+  }
+}
+
 function* getCurrentSession() {
   try {
     yield call([Auth, 'currentSession']);
-    yield put({ type: types.GET_CURRENT_SESSION_SUCCESS });
+    const userSystem = yield* restoreUserSystem();
+
+    if (!userSystem) {
+      try {
+        yield call([Auth, 'signOut']);
+      } catch (signOutError) {
+        onError(signOutError);
+      }
+      yield put({ type: types.GET_CURRENT_SESSION_ERROR });
+    } else {
+      yield put({ type: types.GET_CURRENT_SESSION_SUCCESS });
+    }
   } catch (e) {
     if (e !== 'No current user') {
       onError(e);
+    }
+    if (e === 'No current user') {
+      yield put({ type: types.GET_CURRENT_SESSION_ERROR });
     }
   }
   yield put({ type: types.GET_CURRENT_SESSION_FINISH });

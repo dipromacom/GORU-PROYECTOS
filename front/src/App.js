@@ -3,13 +3,12 @@ import React, { useEffect, useCallback } from "react";
 import Routes from "./Routes";
 import "./css/Commons.css";
 import './App.css';
-import { onError } from "./libs/errorLib";
 
 import { connect } from "react-redux";
 import { actions as sessionActions, selectors as sessionSelectors } from "./reducers/session";
 
 import { ConnectedRouter } from "connected-react-router";
-import { history } from "./store";
+import { history, persistor } from "./store";
 
 import 'react-dates/initialize';
 import 'react-dates/lib/css/_datepicker.css';
@@ -21,17 +20,24 @@ import useSessionTimeout from "./hooks/useSessionTimeout";
 function App({ dispatch, isValidatingSession, isAuthenticated }) {
 
   useEffect(() => {
-    onLoad();
-  }, []);
-
-  async function onLoad() {
-    try {
+    function validateSession() {
       dispatch(sessionActions.getCurrentSession());
-
-    } catch (e) {
-      onError(e);
     }
-  }
+
+    if (persistor.getState().bootstrapped) {
+      validateSession();
+      return;
+    }
+
+    const unsubscribe = persistor.subscribe(() => {
+      if (persistor.getState().bootstrapped) {
+        unsubscribe();
+        validateSession();
+      }
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   // Cierre de sesión por inactividad
   const handleInactivityTimeout = useCallback(() => {

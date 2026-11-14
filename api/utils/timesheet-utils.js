@@ -108,7 +108,6 @@ const getMyTimesheet = async ({ usuarioId, desde, hasta }) => {
                 // Para ToDo/Kanban no hay fechas de gantt; usar duedate/start_date si existen
                 if (!json.start_date && json.duedate) json.start_date = json.duedate;
                 if (!json.end_date && json.duedate) json.end_date = json.duedate;
-                if (!json.duration) json.duration = 1;
                 allTasks.push(json);
             }
         } catch (e) {
@@ -150,7 +149,6 @@ const getMyTimesheet = async ({ usuarioId, desde, hasta }) => {
                     json.Proyecto = status.Proyecto ? (status.Proyecto.toJSON ? status.Proyecto.toJSON() : status.Proyecto) : json.Proyecto;
                     if (!json.start_date && json.deadline) json.start_date = json.deadline;
                     if (!json.end_date && json.deadline) json.end_date = json.deadline;
-                    if (!json.duration) json.duration = 1;
                     allTasks.push(json);
                 }
             }
@@ -192,37 +190,28 @@ const getMyTimesheet = async ({ usuarioId, desde, hasta }) => {
             }
         }
 
-        // 5. Filtrar ToDo/Kanban por solapamiento con el periodo o por entradas existentes
-        const desdeD = new Date(desde + 'T00:00:00');
-        const hastaD = new Date(hasta + 'T23:59:59');
+        // 5. Incluir ToDo/Kanban abiertos de todo el ciclo y tareas cerradas solo si
+        //    ya tienen registros en el periodo (para no perder tiempos sin enviar).
         const entryTaskIdsSet = new Set((entries || []).map(e => String(e.task_id)));
         const draftTaskIdsSet = new Set((draftTaskIds || []).map(id => String(id)));
         const filteredTasks = [];
         for (const t of uniqueTasks) {
+            const tid = String(t.id);
+            const tieneEntradas = entryTaskIdsSet.has(tid) || draftTaskIdsSet.has(tid);
+
             if (t.task_type === 'gantt') {
+                const cerradaGantt = t.progress >= 100 || t.status === 'completed';
+                if (cerradaGantt && !tieneEntradas) continue;
                 filteredTasks.push(t);
                 continue;
             }
-            let include = false;
-            const refDateStr = t.duedate || t.deadline || t.closeDate || t.end_date || t.start_date;
-            if (refDateStr) {
-                const d = new Date(refDateStr);
-                if (!isNaN(d.getTime())) {
-                    if (d >= desdeD && d <= hastaD) {
-                        include = true;
-                    }
-                }
-            }
-            const tid = String(t.id);
-            if (!include && (draftTaskIdsSet.has(tid) || entryTaskIdsSet.has(tid))) {
-                include = true;
-            }
-            if (!include && !refDateStr) {
-                include = true;
-            }
-            if (include) {
-                filteredTasks.push(t);
-            }
+
+            const cerrada = t.task_type === 'tarea'
+                ? (t.done === true || !!t.closeDate)
+                : (!!t.closed_at || !!t.closeDate);
+
+            if (cerrada && !tieneEntradas) continue;
+            filteredTasks.push(t);
         }
         const finalTaskList = filteredTasks;
 
@@ -232,18 +221,28 @@ const getMyTimesheet = async ({ usuarioId, desde, hasta }) => {
             const asignados = Array.isArray(taskData.usuarios_id) ? taskData.usuarios_id : [];
             const cantAsignados = asignados.length > 0 ? asignados.length : 1;
 
-            // Esfuerzo total de la tarea (si horas_estimadas está seteado, o por defecto duration * 8)
-            const duration = taskData.duration || 1;
-            const esfuerzoTotalTarea = taskData.horas_estimadas !== null && taskData.horas_estimadas !== undefined
-                ? parseFloat(taskData.horas_estimadas)
-                : duration * 8;
+            // Esfuerzo total: horas_estimadas si existen; en Gantt, duration * 8.
+            // ToDo/Kanban sin estimación quedan como "sin esfuerzo" en lugar de inventar 8 h.
+            const tieneHorasEstimadas = taskData.horas_estimadas !== null &&
+                taskData.horas_estimadas !== undefined &&
+                taskData.horas_estimadas !== '' &&
+                !isNaN(parseFloat(taskData.horas_estimadas));
+            const esGantt = taskData.task_type === 'gantt';
+            let esfuerzoTotalTarea = null;
+            if (tieneHorasEstimadas) {
+                esfuerzoTotalTarea = parseFloat(taskData.horas_estimadas);
+            } else if (esGantt) {
+                esfuerzoTotalTarea = (taskData.duration || 1) * 8;
+            }
 
             // Para ToDo/Kanban, si no hay asignación múltiple en gantt, asignar esfuerzo completo al usuario
-            let esfuerzoAsignadoUsuario;
-            if ((taskData.task_type === 'tarea' || taskData.task_type === 'kanban') && cantAsignados <= 1) {
-                esfuerzoAsignadoUsuario = parseFloat(esfuerzoTotalTarea.toFixed(2));
-            } else {
-                esfuerzoAsignadoUsuario = parseFloat((esfuerzoTotalTarea / cantAsignados).toFixed(2));
+            let esfuerzoAsignadoUsuario = null;
+            if (esfuerzoTotalTarea !== null) {
+                if ((taskData.task_type === 'tarea' || taskData.task_type === 'kanban') && cantAsignados <= 1) {
+                    esfuerzoAsignadoUsuario = parseFloat(esfuerzoTotalTarea.toFixed(2));
+                } else {
+                    esfuerzoAsignadoUsuario = parseFloat((esfuerzoTotalTarea / cantAsignados).toFixed(2));
+                }
             }
 
             // Horas totales que este usuario ya envió en esta tarea históricamente
@@ -256,8 +255,10 @@ const getMyTimesheet = async ({ usuarioId, desde, hasta }) => {
                 .filter(e => e.task_id === taskData.id)
                 .reduce((sum, e) => sum + parseFloat(e.horas || 0), 0);
 
-            // Esfuerzo restante para este usuario
-            const esfuerzoRestante = Math.max(0, parseFloat((esfuerzoAsignadoUsuario - horasEnviadasUsuario).toFixed(2)));
+            // Esfuerzo restante para este usuario (null si no hay estimación)
+            const esfuerzoRestante = esfuerzoAsignadoUsuario === null
+                ? null
+                : Math.max(0, parseFloat((esfuerzoAsignadoUsuario - horasEnviadasUsuario).toFixed(2)));
 
             return {
                 ...taskData,
@@ -361,7 +362,6 @@ const getTareasParaRegistro = async ({ proyectoId, usuarioId }) => {
                 if (!json.project_id && json.Proyecto && json.Proyecto.id) json.project_id = json.Proyecto.id;
                 if (!json.start_date && json.duedate) json.start_date = json.duedate;
                 if (!json.end_date && json.duedate) json.end_date = json.duedate;
-                if (!json.duration) json.duration = 1;
                 result.push(json);
             }
         } catch (e) {
@@ -404,7 +404,6 @@ const getTareasParaRegistro = async ({ proyectoId, usuarioId }) => {
                     json.Proyecto = status.Proyecto ? (status.Proyecto.toJSON ? status.Proyecto.toJSON() : status.Proyecto) : undefined;
                     if (!json.start_date && json.deadline) json.start_date = json.deadline;
                     if (!json.end_date && json.deadline) json.end_date = json.deadline;
-                    if (!json.duration) json.duration = 1;
                     result.push(json);
                 }
             }
@@ -412,10 +411,18 @@ const getTareasParaRegistro = async ({ proyectoId, usuarioId }) => {
             logger.error({ message: e.message, source: file, method: "getTareasParaRegistro()/kanban", params: { proyectoId, usuarioId } });
         }
 
+        // Ocultar actividades cerradas o completadas para nuevos registros
+        const abiertas = result.filter((t) => {
+            if (!t) return false;
+            if (t.task_type === 'gantt') return !(t.progress >= 100 || t.status === 'completed');
+            if (t.task_type === 'tarea') return !(t.done === true || !!t.closeDate);
+            return !(t.closed_at || t.closeDate);
+        });
+
         // Eliminar duplicados por id+tipo si los hubiera
         const seen = new Set();
         const unique = [];
-        for (const r of result) {
+        for (const r of abiertas) {
             const key = `${r.task_type || 'gantt'}:${r.id}`;
             if (!seen.has(key)) {
                 seen.add(key);

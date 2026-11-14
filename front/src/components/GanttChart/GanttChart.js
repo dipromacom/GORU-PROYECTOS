@@ -453,6 +453,7 @@ const GanttChart = ({ projectId, interesados = [], integrantes = [], tasks: rawT
             type: "task",
             parent_id: "",
             duration: 1,
+            horas_estimadas: "",
         });
         setModalMode("create");
         setEditingId(null);
@@ -476,6 +477,9 @@ const GanttChart = ({ projectId, interesados = [], integrantes = [], tasks: rawT
         const startDate = new Date(t.start_date || t.start);
         const endDate = new Date(t.end_date || t.end);
         const durationInDays = Math.ceil((endDate - startDate) / (1000 * 3600 * 24));
+        const horasGuardadas = t.horas_estimadas !== null && t.horas_estimadas !== undefined
+            ? parseFloat(t.horas_estimadas)
+            : NaN;
 
         const usuariosAsignadosIds = t.usuarios_id
             ? t.usuarios_id.map(String)
@@ -495,6 +499,7 @@ const GanttChart = ({ projectId, interesados = [], integrantes = [], tasks: rawT
             type: t.type || "task",
             parent_id: t.parent_id || "",
             duration: durationInDays > 0 ? durationInDays : 1, // 🔹 NUEVO: Calcular duración
+            horas_estimadas: !isNaN(horasGuardadas) && horasGuardadas > 0 ? horasGuardadas : "",
         });
 
         setModalMode("edit");
@@ -540,6 +545,14 @@ const GanttChart = ({ projectId, interesados = [], integrantes = [], tasks: rawT
         const endDate = new Date(startDate);
         endDate.setDate(endDate.getDate() + parseInt(form.duration));
 
+        const horasRaw = form.horas_estimadas;
+        const horasNumericas = horasRaw === '' || horasRaw === null || horasRaw === undefined
+            ? NaN
+            : parseFloat(horasRaw);
+        const horasEstimadas = !isNaN(horasNumericas) && horasNumericas > 0
+            ? horasNumericas
+            : parseInt(form.duration, 10) * 8;
+
         const payload = {
             id: form.id,
             project_id: safeProjectId,
@@ -552,7 +565,7 @@ const GanttChart = ({ projectId, interesados = [], integrantes = [], tasks: rawT
             dependencies: form.dependencies || [],
             interesados_id: usuariosUUID,
             usuarios_id: usuariosUUID,
-            horas_estimadas: parseInt(form.duration, 10) * 8,
+            horas_estimadas: horasEstimadas,
             parent_id: form.parent_id || null,
             status: form.status,
             is_critical: false,
@@ -1435,6 +1448,33 @@ const GanttChart = ({ projectId, interesados = [], integrantes = [], tasks: rawT
                                 ) : (
                                     "Seleccione una fecha de inicio para ver la fecha final"
                                 )}
+                            </Form.Text>
+                        </Form.Group>
+
+                        <Form.Group className="mb-3">
+                            <Form.Label>Horas estimadas (opcional)</Form.Label>
+                            <Form.Control
+                                type="number"
+                                min={0.5}
+                                step="0.5"
+                                value={form.horas_estimadas === null || form.horas_estimadas === undefined ? "" : form.horas_estimadas}
+                                onChange={(e) => {
+                                    const val = e.target.value;
+                                    if (val === "") {
+                                        setForm({ ...form, horas_estimadas: "" });
+                                        return;
+                                    }
+                                    const value = parseFloat(val);
+                                    if (!isNaN(value) && value > 0) {
+                                        setForm({ ...form, horas_estimadas: value });
+                                    }
+                                }}
+                                placeholder="Ej. 12.5"
+                            />
+                            <Form.Text className="text-muted">
+                                {form.horas_estimadas === "" || form.horas_estimadas === null || form.horas_estimadas === undefined
+                                    ? `Si se deja vacío se usarán ${Math.max(1, parseInt(form.duration || 1, 10)) * 8} h (duración × 8).`
+                                    : "Esfuerzo total planificado para la actividad."}
                             </Form.Text>
                         </Form.Group>
 

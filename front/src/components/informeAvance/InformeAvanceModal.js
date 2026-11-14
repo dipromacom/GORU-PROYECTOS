@@ -5,6 +5,7 @@ import { toast } from 'react-toastify';
 import { actions as informeActions } from "../../reducers/informe-avance";
 import RiskHeatmapMatrix from '../summaryChart/RiskHeatmapMatrix';
 import { buildNovaStructuredDump, NOVA_DUMP_MAX_CHARS, openNovaPopup, openPopupUrl } from './novaInformeDump';
+import { normalizarLecciones } from '../leccionesAprendidas/LeccionesAprendidas';
 
 /** Recomendaciones de IA (informe de avance guardado): instrucción + bloque --- Cabecera GORU --- en el volcado. */
 const NOVA_INSTR_RECOMENDACIONES =
@@ -177,6 +178,24 @@ const InformeAvanceModal = ({
         costosRetrasados.length > 0 || tareasAtrasadas.length > 0;
     const hayCualquierAlerta = hayRetrasos || calidadPendiente.length > 0;
 
+    // --- Lecciones aprendidas hasta la fecha del informe ---
+    const leccionesFuente = normalizarLecciones(
+        (Array.isArray(leccionesAprendidas) && leccionesAprendidas.length > 0)
+            ? leccionesAprendidas
+            : (projectDetail && projectDetail.lecciones_aprendidas)
+    );
+    const fechaInformeRef = formData && formData.fechaInforme
+        ? new Date(formData.fechaInforme + 'T23:59:59')
+        : new Date();
+    const leccionesFiltradas = leccionesFuente.filter((l) => {
+        if (!l) return false;
+        const fechaLeccion = l.fecha || l.creadoEn;
+        if (!fechaLeccion) return true;
+        const fecha = new Date(fechaLeccion);
+        if (isNaN(fecha.getTime())) return true;
+        return fecha <= fechaInformeRef;
+    });
+
     // --- Impacto acumulado de cambios Aprobados ---
     const getAnalisisImpacto = (s) =>
         typeof s.analisis_impacto === 'string' ? {} : (s.analisis_impacto || {});
@@ -195,6 +214,36 @@ const InformeAvanceModal = ({
                 : (s.analisis_impacto || {});
             return acc + Number(ai.tiempo || 0);
         }, 0);
+
+    // --- Indicadores del informe ---
+    const totalEntregables = (alcanceEntregables || []).length;
+    const entregablesCompletados = (alcanceEntregables || []).filter((e) => e && e.completado).length;
+    const pctEntregables = totalEntregables > 0 ? Math.round((entregablesCompletados / totalEntregables) * 100) : 0;
+
+    const totalHitos = (tiempoFechasCriticas || []).length;
+    const hitosCompletados = (tiempoFechasCriticas || []).filter((h) => h && h.completado).length;
+    const pctHitos = totalHitos > 0 ? Math.round((hitosCompletados / totalHitos) * 100) : 0;
+
+    const totalTareas = (todo || []).length;
+    const tareasCompletadas = (todo || []).filter((t) => t && t.done).length;
+    const pctTareas = totalTareas > 0 ? Math.round((tareasCompletadas / totalTareas) * 100) : 0;
+
+    const totalCambios = (listaSolicitudes || []).length;
+    const cambiosEnRevision = (listaSolicitudes || []).filter((s) => s && s.estado === 'En Revisión').length;
+
+    const totalEncuestas = (listaEncuestas || []).length;
+    const promedioEncuestas = estadisticas && estadisticas.satisfaccionGeneral != null
+        ? estadisticas.satisfaccionGeneral
+        : 'N/A';
+
+    const totalRiesgos = (riesgosList || []).length;
+    const riesgosAltos = (riesgosList || []).filter((r) => {
+        if (!r) return false;
+        const prob = Number(r.probabilidad);
+        const imp = Number(r.impacto);
+        return !isNaN(prob) && !isNaN(imp) && prob * imp >= 9;
+    }).length;
+    const riesgosConPlan = (riesgosList || []).filter((r) => r && r.completado).length;
 
     // --- Helper promedio encuesta ---
     const calcularPromedioEncuesta = (encuesta) => {
@@ -478,6 +527,64 @@ const InformeAvanceModal = ({
                                 <strong>Solicitudes Aprobadas:</strong>
                                 <h4 className="text-primary mb-0">{totalesAprobados.cantidad}</h4>
                                 <small className="text-muted">de {listaSolicitudes.length} solicitudes</small>
+                            </div>
+                        </Col>
+                    </Row>
+
+                    {/* ── INDICADORES DEL INFORME ── */}
+                    <hr className="my-4" />
+                    <h5 className="mb-3 text-primary">
+                        <i className="bi bi-clipboard-data me-2"></i>
+                        Indicadores del Informe
+                    </h5>
+                    <Row className="mb-3">
+                        <Col md={3} className="mb-3">
+                            <div className="p-3 bg-light rounded text-center">
+                                <strong className="d-block mb-1">Entregables completados</strong>
+                                <h5 className="text-success mb-0">{entregablesCompletados}/{totalEntregables}</h5>
+                                <small className="text-muted">{pctEntregables}% del alcance</small>
+                            </div>
+                        </Col>
+                        <Col md={3} className="mb-3">
+                            <div className="p-3 bg-light rounded text-center">
+                                <strong className="d-block mb-1">Hitos completados</strong>
+                                <h5 className="text-success mb-0">{hitosCompletados}/{totalHitos}</h5>
+                                <small className="text-muted">{pctHitos}% de los hitos</small>
+                            </div>
+                        </Col>
+                        <Col md={3} className="mb-3">
+                            <div className="p-3 bg-light rounded text-center">
+                                <strong className="d-block mb-1">Tareas completadas</strong>
+                                <h5 className="text-success mb-0">{tareasCompletadas}/{totalTareas}</h5>
+                                <small className="text-muted">{pctTareas}% del To Do</small>
+                            </div>
+                        </Col>
+                        <Col md={3} className="mb-3">
+                            <div className="p-3 bg-light rounded text-center">
+                                <strong className="d-block mb-1">Cambios aprobados</strong>
+                                <h5 className="text-primary mb-0">{solicitudesAprobadas.length}/{totalCambios}</h5>
+                                <small className="text-muted">{cambiosEnRevision} en revisión</small>
+                            </div>
+                        </Col>
+                        <Col md={3} className="mb-3">
+                            <div className="p-3 bg-light rounded text-center">
+                                <strong className="d-block mb-1">Encuestas de satisfacción</strong>
+                                <h5 className="text-success mb-0">{promedioEncuestas} / 5</h5>
+                                <small className="text-muted">{totalEncuestas} encuesta(s)</small>
+                            </div>
+                        </Col>
+                        <Col md={3} className="mb-3">
+                            <div className="p-3 bg-light rounded text-center">
+                                <strong className="d-block mb-1">Riesgos registrados</strong>
+                                <h5 className="text-warning mb-0">{totalRiesgos}</h5>
+                                <small className="text-muted">{riesgosAltos} alto(s) · {riesgosConPlan} con plan</small>
+                            </div>
+                        </Col>
+                        <Col md={3} className="mb-3">
+                            <div className="p-3 bg-light rounded text-center">
+                                <strong className="d-block mb-1">Lecciones aprendidas</strong>
+                                <h5 className="text-primary mb-0">{leccionesFiltradas.length}</h5>
+                                <small className="text-muted">hasta la fecha del informe</small>
                             </div>
                         </Col>
                     </Row>
@@ -933,75 +1040,47 @@ const InformeAvanceModal = ({
                     )}
 
                     {/* ── LECCIONES APRENDIDAS ── */}
-                    {(() => {
-                        let leccionesFiltradas = [];
-                        let leccionesSource = leccionesAprendidas;
-                        if ((!Array.isArray(leccionesSource) || leccionesSource.length === 0) && projectDetail?.lecciones_aprendidas) {
-                            leccionesSource = projectDetail.lecciones_aprendidas;
-                        }
-                        if (Array.isArray(leccionesSource)) {
-                            const fechaInformeRef = formData?.fechaInforme ? new Date(formData.fechaInforme + 'T23:59:59') : new Date();
-                            leccionesFiltradas = leccionesSource.filter(l => {
-                                if (!l) return false;
-                                const f = l.fecha || l.creadoEn;
-                                if (!f) return true;
-                                try {
-                                    const fl = new Date(f);
-                                    if (isNaN(fl.getTime())) return true;
-                                    return fl <= fechaInformeRef;
-                                } catch {
-                                    return true;
-                                }
-                            });
-                        } else if (typeof leccionesSource === 'string' && leccionesSource.trim()) {
-                            // compatibilidad con formato legado
-                            leccionesFiltradas = [{ id: 'legacy', titulo: 'Lecciones Aprendidas', descripcion: leccionesSource, categoria: 'Otra', tipo: 'mejora', fecha: null, autorNombre: '' }];
-                        }
-
-                        if (leccionesFiltradas.length === 0) return null;
-
-                        return (
-                            <>
-                                <hr className="my-4" />
-                                <h5 className="mb-3 text-primary">
-                                    <i className="bi bi-book me-2"></i>
-                                    Lecciones Aprendidas levantadas hasta la fecha del informe
-                                    <small className="text-muted ms-2">({leccionesFiltradas.length})</small>
-                                </h5>
-                                <div className="table-responsive mb-3">
-                                    <Table striped bordered hover size="sm">
-                                        <thead className="table-light">
-                                            <tr>
-                                                <th>Fecha</th>
-                                                <th>Título / Lección</th>
-                                                <th>Categoría</th>
-                                                <th>Tipo</th>
-                                                <th>Autor</th>
-                                                <th>Descripción / Acción</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {leccionesFiltradas.map((l, idx) => {
-                                                const fechaL = l.fecha ? new Date(l.fecha).toLocaleDateString('es-ES') : (l.creadoEn ? new Date(l.creadoEn).toLocaleDateString('es-ES') : '-');
-                                                const tipoLabel = l.tipo === 'positiva' ? 'Positiva' : l.tipo === 'negativa' ? 'Negativa' : 'Mejora';
-                                                const tipoVariant = l.tipo === 'positiva' ? 'success' : l.tipo === 'negativa' ? 'danger' : 'info';
-                                                return (
-                                                    <tr key={l.id || idx}>
-                                                        <td style={{ whiteSpace: 'nowrap' }}>{fechaL}</td>
-                                                        <td><strong>{l.titulo || '(Sin título)'}</strong></td>
-                                                        <td>{l.categoria || '-'}</td>
-                                                        <td><Badge variant={tipoVariant}>{tipoLabel}</Badge></td>
-                                                        <td>{l.autorNombre || '-'}</td>
-                                                        <td style={{ whiteSpace: 'pre-wrap' }}>{l.descripcion || '-'}</td>
-                                                    </tr>
-                                                );
-                                            })}
-                                        </tbody>
-                                    </Table>
-                                </div>
-                            </>
-                        );
-                    })()}
+                    {leccionesFiltradas.length > 0 && (
+                        <>
+                            <hr className="my-4" />
+                            <h5 className="mb-3 text-primary">
+                                <i className="bi bi-book me-2"></i>
+                                Lecciones Aprendidas levantadas hasta la fecha del informe
+                                <small className="text-muted ms-2">({leccionesFiltradas.length})</small>
+                            </h5>
+                            <div className="table-responsive mb-3">
+                                <Table striped bordered hover size="sm">
+                                    <thead className="table-light">
+                                        <tr>
+                                            <th>Fecha</th>
+                                            <th>Título / Lección</th>
+                                            <th>Categoría</th>
+                                            <th>Tipo</th>
+                                            <th>Autor</th>
+                                            <th>Descripción / Acción</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {leccionesFiltradas.map((l, idx) => {
+                                            const fechaL = l.fecha ? new Date(l.fecha).toLocaleDateString('es-ES') : (l.creadoEn ? new Date(l.creadoEn).toLocaleDateString('es-ES') : '-');
+                                            const tipoLabel = l.tipo === 'positiva' ? 'Positiva' : l.tipo === 'negativa' ? 'Negativa' : 'Mejora';
+                                            const tipoVariant = l.tipo === 'positiva' ? 'success' : l.tipo === 'negativa' ? 'danger' : 'info';
+                                            return (
+                                                <tr key={l.id || idx}>
+                                                    <td style={{ whiteSpace: 'nowrap' }}>{fechaL}</td>
+                                                    <td><strong>{l.titulo || '(Sin título)'}</strong></td>
+                                                    <td>{l.categoria || '-'}</td>
+                                                    <td><Badge variant={tipoVariant}>{tipoLabel}</Badge></td>
+                                                    <td>{l.autorNombre || '-'}</td>
+                                                    <td style={{ whiteSpace: 'pre-wrap' }}>{l.descripcion || '-'}</td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </Table>
+                            </div>
+                        </>
+                    )}
 
                     {mostrarAsistenteIA && (
                         <>

@@ -15,6 +15,7 @@ const TodoListForm = ({ setToDos, usuario, labels = [], setLabels = () => { }, a
     const [focus, setFocus] = useState(false);
     const [interesadoId, setInteresadoId] = useState("");
     const [interesadoName, setInteresadoName] = useState("");
+    const [horasEstimadas, setHorasEstimadas] = useState("");
     const [alertMessage, setAlertMessage] = useState(""); // Para controlar la alerta
 
     const personaId = persona?.id;
@@ -43,7 +44,8 @@ const TodoListForm = ({ setToDos, usuario, labels = [], setLabels = () => { }, a
         }
 
         const dateTemp = moment(date).isValid() ? moment(date).format("DD/MM/YYYY") : moment().format("DD/MM/YYYY");
-        const newTodo = { id: uuidv4(), title, description, prioridad, interesadoName, interesadoId, label, done: false, dueDate: dateTemp };
+        const horas = horasEstimadas === "" || isNaN(parseFloat(horasEstimadas)) ? null : parseFloat(horasEstimadas);
+        const newTodo = { id: uuidv4(), title, description, prioridad, interesadoName, interesadoId, label, done: false, dueDate: dateTemp, horasEstimadas: horas };
 
         if (!addTaskCallback) {
             setToDos(prevTodos => {
@@ -63,6 +65,7 @@ const TodoListForm = ({ setToDos, usuario, labels = [], setLabels = () => { }, a
         setPrioridad('');
         setDate(null);
         setLabel('');
+        setHorasEstimadas('');
 
         // Solo limpiar interesado si se ha seleccionado uno
         if (interesadoId) {
@@ -182,6 +185,19 @@ const TodoListForm = ({ setToDos, usuario, labels = [], setLabels = () => { }, a
                                         }
                                     </Dropdown.Menu>
                                 </Dropdown>)}
+                        </Col>
+
+                        <Col className="col-md-auto">
+                            <Form.Control
+                                type="number"
+                                min="0"
+                                step="0.5"
+                                placeholder="Horas est."
+                                title="Horas estimadas"
+                                style={{ width: "110px" }}
+                                value={horasEstimadas}
+                                onChange={e => setHorasEstimadas(e.target.value)}
+                            />
                         </Col>
 
                         <Col className="col-md-auto">

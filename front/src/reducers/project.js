@@ -29,6 +29,9 @@ export const types = {
     DONE_TASK_REQUEST: "project/DONE_TASK_REQUEST",
     DONE_TASK_SUCCESS: "project/DONE_TASK_SUCCESS",
     DONE_TASK_ERROR: "project/DONE_TASK_ERROR",
+    UPDATE_TODO_TASK_ESTIMATE_REQUEST: "project/UPDATE_TODO_TASK_ESTIMATE_REQUEST",
+    UPDATE_TODO_TASK_ESTIMATE_SUCCESS: "project/UPDATE_TODO_TASK_ESTIMATE_SUCCESS",
+    UPDATE_TODO_TASK_ESTIMATE_ERROR: "project/UPDATE_TODO_TASK_ESTIMATE_ERROR",
     // interesados
     CREATE_INTERESADO_REQUEST: "project/CREATE_INTERESADO_REQUEST",
     CREATE_INTERESADO_SUCCESS: "project/CREATE_INTERESADO_SUCCESS",
@@ -168,6 +171,11 @@ export const actions = {
         closeDate,
         observacion
     }),
+    updateToDoTaskEstimate: (idTask, horasEstimadas) => ({
+        type: types.UPDATE_TODO_TASK_ESTIMATE_REQUEST,
+        idTask,
+        horasEstimadas
+    }),
     createInteresadoRequest: (payload) => ({
         type: types.CREATE_INTERESADO_REQUEST,
         payload
@@ -248,7 +256,7 @@ export const selectors = {
     getProjectDetail: ({ project }) => project.selectedProjectDetail,
     getToDo: ({ project }) => project.todo,
     getInteresadosRequest: ({ project }) => project.interesados,
-    getInteresadoList: ({project }) => project.interesado,
+    getInteresadoList: ({ project }) => project.interesado,
     getIsLoadingInteresados: ({ project }) => project.isLoadingInteresados,
     getCriteriosAmbiental: ({ project }) => project.criteriosAnalisisAmbiental,
     getAnalysisData: ({ project }) => project.analysisData,
@@ -278,9 +286,9 @@ const projectReducer = (state = defaultState, action = {}) => {
                 isLoading: true
             }
         case types.START_PROJECT_SUCCESS:
-            return { 
-                ...state, 
-                isLoading: false 
+            return {
+                ...state,
+                isLoading: false
             }
         case types.CLOSE_PROJECT_REQUEST:
             return {
@@ -323,11 +331,11 @@ const projectReducer = (state = defaultState, action = {}) => {
             return {
                 ...state,
                 isLoading: false
-            } 
+            }
         case types.GET_PROJECTS_FILTERED_REQUEST:
-            return { 
-                ...state, 
-                isLoading: true 
+            return {
+                ...state,
+                isLoading: true
             }
         case types.GET_PROJECTS_FILTERED_SUCCESS:
             return {
@@ -492,6 +500,22 @@ const projectReducer = (state = defaultState, action = {}) => {
                 ...state,
                 isLoading: false
             }
+        case types.UPDATE_TODO_TASK_ESTIMATE_REQUEST:
+            return {
+                ...state,
+                isLoading: true
+            }
+        case types.UPDATE_TODO_TASK_ESTIMATE_SUCCESS:
+            return {
+                ...state,
+                todo: todo,
+                isLoading: false
+            }
+        case types.UPDATE_TODO_TASK_ESTIMATE_ERROR:
+            return {
+                ...state,
+                isLoading: false
+            }
         case types.CREATE_INTERESADO_REQUEST:
             return {
                 ...state,
@@ -501,7 +525,7 @@ const projectReducer = (state = defaultState, action = {}) => {
         case types.CREATE_INTERESADO_SUCCESS:
             return {
                 ...state,
-                interesados: interesados,
+                interesado: interesado,
                 isLoading: false
             }
         case types.CREATE_INTERESADO_ERROR:
@@ -517,12 +541,12 @@ const projectReducer = (state = defaultState, action = {}) => {
         case types.UPDATE_INTERESADO_SUCCESS:
             return {
                 ...state,
-                interesados: interesados,
+                interesado: interesado,
                 isLoading: false
             };
         case types.UPDATE_INTERESADO_ERROR:
             return {
-            ...state,
+                ...state,
                 isLoading: false,
             };
         case types.GET_PROJECT_INTERESADOS_REQUEST:
@@ -584,13 +608,13 @@ const projectReducer = (state = defaultState, action = {}) => {
         case types.GET_ANALISIS_AMBIENTAL_SUCCESS:
             return {
                 ...state,
-                analysisData: action.analysisData, 
+                analysisData: action.analysisData,
                 isLoading: false,
             };
         case types.GET_ANALISIS_AMBIENTAL_ERROR:
             return {
                 ...state,
-                analysisData: null, 
+                analysisData: null,
                 isLoading: false,
             };
 
@@ -609,7 +633,7 @@ const projectReducer = (state = defaultState, action = {}) => {
         case types.GET_CRITERIOS_ANALISIS_AMBIENTAL_ERROR:
             return {
                 ...state,
-                criteriosAnalisisAmbiental: [], 
+                criteriosAnalisisAmbiental: [],
                 isLoading: false,
             }
         case types.CREATE_RESPUESTA_ANALISIS_AMBIENTAL_REQUEST:
@@ -642,7 +666,7 @@ const projectReducer = (state = defaultState, action = {}) => {
         case types.GET_RESPUESTA_ANALISIS_AMBIENTAL_ERROR:
             return {
                 ...state,
-                respuestaAnalisisAmbiental: null, 
+                respuestaAnalisisAmbiental: null,
                 isLoading: false,
             }
         case types.UPDATE_RESPUESTA_ANALISIS_AMBIENTAL_REQUEST:
@@ -698,12 +722,12 @@ const projectReducer = (state = defaultState, action = {}) => {
                 isLoading: false
             };
         case types.GET_TASKS_DASHBOARD_REQUEST:
-            return { 
-                ...state, isLoading: true 
+            return {
+                ...state, isLoading: true
             }
         case types.GET_TASKS_DASHBOARD_ERROR:
-            return { 
-                ...state, isLoading: false 
+            return {
+                ...state, isLoading: false
             }
         default:
             return state
