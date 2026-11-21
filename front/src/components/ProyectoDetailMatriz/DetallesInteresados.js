@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 
 const DetallesInteresados = ({ data }) => {
 
@@ -18,7 +18,7 @@ const DetallesInteresados = ({ data }) => {
             <div className="card">
                 <div className="card-body">
                     <h5 className="card-title">{detalles.nombre_interesado}</h5>
-                    <p className="card-text"><strong>ID:</strong> {"00" + detalles.id.toString().padStart(2, "0")}</p>
+                    <p className="card-text"><strong>ID:</strong> {"00" + String(detalles.id || 0).padStart(2, "0")}</p>
                     <p className="card-text"><strong>Proyecto ID:</strong> {detalles.proyecto_id}</p>
                     <p className="card-text"><strong>Teléfono:</strong> {detalles.telefono}</p>
                     <p className="card-text"><strong>Email:</strong> {detalles.email}</p>
@@ -38,8 +38,8 @@ const DetallesInteresados = ({ data }) => {
                         <strong>Fecha de Creación:</strong> {new Date(detalles.fecha_creacion).toLocaleString()}
                     </p>
                     <h6>Evaluación del Interesado</h6>
-                    {detalles.EvaluacionInteresado.length > 0 ? (
-                        detalles.EvaluacionInteresado.map((evalItem, index) => (
+                    {(detalles.EvaluacionInteresado || []).length > 0 ? (
+                        (detalles.EvaluacionInteresado || []).map((evalItem, index) => (
                             <div key={index} className="evaluation-item">
                                 <p><strong>ID:</strong> {evalItem.id}</p>
                                 <p><strong>Poder:</strong> {evalItem.poder || "N/A"}</p>
@@ -60,8 +60,8 @@ const DetallesInteresados = ({ data }) => {
                         <p>No hay evaluaciones disponibles.</p>
                     )}
                     <h6>Disponibilidad</h6>
-                    {detalles.NoDisponibilidad.length > 0 ? (
-                        detalles.NoDisponibilidad.map((noDisp, index) => (
+                    {(detalles.NoDisponibilidad || []).length > 0 ? (
+                        (detalles.NoDisponibilidad || []).map((noDisp, index) => (
                             <div key={index}>
                                 {/* Agrega detalles específicos de NoDisponibilidad si están disponibles */}
                                 <p>{JSON.stringify(noDisp)}</p>

@@ -2044,7 +2044,7 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                                         estadisticas={estadisticas}
                                                         logs={logs}
                                                         riesgosList={riesgos}
-                                                        leccionesAprendidas={leccionesAprendidasTexto}
+                                                        leccionesAprendidas={leccionesAprendidas}
                                                         usuario={usuario}
                                                         iaConfig={iaConfig}
                                                         mostrarAsistenteIA={mostrarAsistenteIA}

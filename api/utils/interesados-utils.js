@@ -155,7 +155,6 @@ const createInteresados = async (data, usuarioId) => {
                     proyecto_id: interesado.proyecto_id
                 }
             });
-            interesadosCreados.push(interesado);
         }
 
         await transaction.commit();

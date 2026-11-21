@@ -1,5 +1,4 @@
 import { call, put, takeLatest } from "redux-saga/effects";
-import { types, actions } from "./interestedReducer";
 import { types } from "../reducers/interesados";
 import * as Api from "../api";
 
