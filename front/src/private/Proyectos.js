@@ -514,7 +514,7 @@ function Proyectos({ dispatch, projectList, dashboardList, endDate, startDate, d
   }
 
   function handleApplyFilter(e) {
-    if (e != "") e.preventDefault();
+    if (e !== "") e.preventDefault();
     //const search = getFilter()?.toString()?? ''
     let search = {}
     if (nombreProyecto || null)
@@ -592,6 +592,7 @@ function Proyectos({ dispatch, projectList, dashboardList, endDate, startDate, d
                       </Dropdown.Item>
                       <CSVLink data={convertToCsvData(projectList)} filename={`Proyectos_${moment().format('YYYYMMDDHHmmss')}.csv`}
                         target="_blank"
+                        rel="noopener noreferrer"
                         separator=";"
                         quote="'"
                         encoding="UTF-8"

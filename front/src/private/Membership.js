@@ -55,7 +55,7 @@ function Membership({ dispatch, isLoading, user, persona, isValidatingSession, i
 
   useEffect(() => {
     function validatePersona() {
-      if (persona != undefined && persona != null) {
+      if (persona !== undefined && persona !== null) {
         setNombre(persona.nombre);
       }
     }

@@ -112,7 +112,7 @@ function* getSurveysDashboardSaga(action) {
     }
 }
 
-export default [
+const encuestaSatisfaccionSagas = [
     takeLatest(types.CHECK_SURVEY_STATUS_REQUEST, checkSurveyStatusSaga),
     takeLatest(types.GET_SURVEYS_PROJECT_REQUEST, getSurveysProjectSaga),
     takeLatest(types.GET_ALL_SURVEYS_REQUEST, getAllSurveysSaga), // ✅ NUEVO
@@ -120,3 +120,5 @@ export default [
     takeLatest(types.REJECT_SURVEY_REQUEST, rejectSurveySaga),
     takeLatest(types.GET_SURVEYS_DASHBOARD_REQUEST, getSurveysDashboardSaga)
 ];
+
+export default encuestaSatisfaccionSagas;

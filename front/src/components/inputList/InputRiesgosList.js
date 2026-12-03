@@ -154,12 +154,6 @@ const InputRiesgosList = ({ riesgosList = [], setRiesgosList = () => { }, disabl
         setRiesgosList(updatedList);
     };
 
-    const getResponsableName = (id) => {
-        if (!id) return 'N/A';
-        const found = interesados.find(i => Number(i.id) === Number(id));
-        return found ? (found.nombre_interesado || found.nombre || 'N/A') : 'N/A';
-    };
-
 
     const renderPlanInfo = (item) => {
         if (!(ejecutado || cerrado)) return null;

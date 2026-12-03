@@ -42,9 +42,8 @@ const getPercentageColor = (pct) => {
  */
 function ResumenProgramaAgregado({ resumen }) {
     // Safe destructuring with defaults
-    const programa = resumen?.programa || {};
-    const proyectos = resumen?.proyectos || [];
-    const t = resumen?.totales || {};
+    const proyectos = useMemo(() => resumen?.proyectos || [], [resumen]);
+    const t = useMemo(() => resumen?.totales || {}, [resumen]);
 
     // Derived rows for each accordion section
     const riesgoRows = useMemo(() => {
@@ -138,7 +137,7 @@ function ResumenProgramaAgregado({ resumen }) {
     const hitos = t.hitos || {};
     const costos = t.costos || {};
     const calidad = t.calidad || {};
-    const riesgos = t.riesgos || {};
+    const riesgos = useMemo(() => t.riesgos || {}, [t]);
     const leccionesAprendidas = t.leccionesAprendidas || {};
     const controlCambios = t.controlCambios || {};
 

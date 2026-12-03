@@ -1,4 +1,3 @@
-import { type } from "os";
 
 export const types = {
   GET_OPCION_REQUEST: "criterioCustom/GET_OPCION_REQUEST",

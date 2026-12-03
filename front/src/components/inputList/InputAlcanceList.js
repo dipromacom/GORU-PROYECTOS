@@ -1,5 +1,5 @@
 import React from "react";
-import { Form, ProgressBar, Badge, Row, Col } from "react-bootstrap";
+import { Form, ProgressBar, Row, Col } from "react-bootstrap";
 import InputTextList from "./InputTextList";
 import InputAlcanceEjecutado from "./InputAlcanceEjecutado";
 import { useEffect } from 'react';
@@ -66,7 +66,7 @@ const InputAlcanceList = ({ alcanceEntregables, setAlcanceEntregables, editMode,
             // Prop solicitado para el cálculo total
             onPerformanceChange('alcance', performanceIndex);
         }
-    }, [porcentajeCompletado, performanceIndex, ejecutado, cerrado]);
+    }, [porcentajeCompletado, performanceIndex, ejecutado, cerrado, onPerformanceChange, onSummaryChange]);
 
     // TRANSFORMAR SIEMPRE (Incluso en planificación para habilitar el Deadline)
     useEffect(() => {

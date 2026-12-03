@@ -91,7 +91,7 @@ function AgileIndicators({ projectId, sprints, stories, loading, fetch, onNaviga
         if (projectId && sprints.length === 0 && stories.length === 0) {
             fetch({ projectId });
         }
-    }, [projectId, fetch]);
+    }, [projectId, fetch, sprints.length, stories.length]);
 
     const sprintStatusData = useMemo(() => {
         const cerrados = sprints.filter((s) => s.estado === 'cerrado').length;

@@ -1,6 +1,5 @@
 import {
-    RefObject,
-    useState,
+      useState,
     useRef,
     useEffect,
   } from "react";

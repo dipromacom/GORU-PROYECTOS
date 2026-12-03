@@ -20,6 +20,7 @@ const sagas = [
     takeLatest(types.INSERT_TODO_TASK_REQUEST, handleInsertTask),
     takeLatest(types.DONE_TASK_REQUEST, handleDoneTask),
     takeLatest(types.UPDATE_TODO_TASK_ESTIMATE_REQUEST, handleUpdateTaskEstimate),
+    takeLatest(types.UPDATE_TODO_TASK_TIPO_REQUEST, handleUpdateTaskTipo),
     takeLatest(types.GET_PROJECT_INTERESADOS_REQUEST, handleGetProjectInteresados),
     takeLatest(types.CREATE_INTERESADO_REQUEST, handleInsertInteresado), // Nueva saga para crear interesado
     takeLatest(types.UPDATE_INTERESADO_REQUEST, handleUpdateInteresado),
@@ -171,8 +172,8 @@ function* handleCreateGeneralDataProject({ payload }) {
         const { success, data } = response.data
         if (success) {
             yield put({ type: types.CREATE_PROJECT_GENERAL_DATA_SUCCESS, success })
-            if (payload.modo == "P") yield put(push(`/projects`));
-            else if (payload.modo == "PR") yield put(push(`/programs`));
+            if (payload.modo === "P") yield put(push(`/projects`));
+            else if (payload.modo === "PR") yield put(push(`/programs`));
             else yield put(push(`/activities`));
         }
     } catch (e) {
@@ -240,6 +241,19 @@ function* handleUpdateTaskEstimate({ idTask, horasEstimadas }) {
         }
     } catch (e) {
         yield put({ type: types.UPDATE_TODO_TASK_ESTIMATE_ERROR })
+    }
+}
+
+function* handleUpdateTaskTipo({ idTask, tipo, filters }) {
+    try {
+        const response = yield call(Api.updateTareaTipo, idTask, tipo, filters)
+        const { success, data } = response.data
+        const { tareas } = data
+        if (success) {
+            yield put({ type: types.UPDATE_TODO_TASK_TIPO_SUCCESS, todo: tareas })
+        }
+    } catch (e) {
+        yield put({ type: types.UPDATE_TODO_TASK_TIPO_ERROR })
     }
 }
 
@@ -342,14 +356,12 @@ function* handleGetAnalisisAmbiental({ projectId }) {
         }
         const response = yield call(Api.getAnalisisAmbientalByProjectId, projectId);
         const { success, data } = response.data;
-        console.log(data);
         if (success) {
             yield put({ type: types.GET_ANALISIS_AMBIENTAL_SUCCESS, analysisData: data });
         } else {
             yield put({ type: types.GET_ANALISIS_AMBIENTAL_ERROR });
         }
     } catch (e) {
-        console.error(e);
         yield put({ type: types.GET_ANALISIS_AMBIENTAL_ERROR });
         onError(e);
     }
@@ -437,9 +449,9 @@ function* handleUpdateRespuestaAnalisisAmbiental({ projectId, payload }) {
 }
 
 
-function* handleGetTasks({ idProject, page, limit, done }) {
+function* handleGetTasks({ idProject, page, limit, done, tipo, interesadoId, prioridad }) {
     try {
-        const response = yield call(Api.getTasks, idProject, page, limit, done)
+        const response = yield call(Api.getTasks, idProject, page, limit, done, { tipo, interesadoId, prioridad })
         const { success, data } = response.data
         const { tareas } = data
         if (success) {

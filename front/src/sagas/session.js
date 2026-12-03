@@ -3,7 +3,7 @@ import { types, selectors as sessionSelectors } from "../reducers/session";
 import { Auth } from "aws-amplify";
 import { push } from "connected-react-router";
 import { onError } from "../libs/errorLib";
-import { createUsuario, getToken, validateEmail, getUsuariosByEmpresa, getUsuarioById } from "../api";
+import { getToken, validateEmail, getUsuariosByEmpresa, getUsuarioById } from "../api";
 import { defaultMembershipNavFromPlan } from "../libs/planLicencia";
 
 function decodeJwtPayload(token) {
@@ -87,15 +87,9 @@ function* innerSignUp(email, password) {
   return userAws;
 }
 
-function* innerCreateUsuario(email, password, awsId) {
-  const response = yield call(createUsuario, { username: email, clave: password, awsId });
-  return response;
-}
-
 function* signUp({ email, password }) {
   try {
     const userAws = yield* innerSignUp(email, password);
-    const { userSub: awsId } = userAws;
 
     //const response = yield* innerCreateUsuario(email, password, awsId);
     //const { page, usuario } = response.data.data;

@@ -5,11 +5,13 @@ import { SingleDatePicker } from "react-dates";
 import { v4 as uuidv4 } from 'uuid';
 import moment from 'moment';
 import regexValidator from "../../libs/regexValidator";
+import { TIPOS_TODO } from "../../libs/tipoTodo";
 
 const TodoListForm = ({ setToDos, usuario, labels = [], setLabels = () => { }, addTaskCallback, interesado = [], persona }) => {
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [prioridad, setPrioridad] = useState("");
+    const [tipo, setTipo] = useState("GENERAL");
     const [label, setLabel] = useState("");
     const [date, setDate] = useState(null);
     const [focus, setFocus] = useState(false);
@@ -45,7 +47,7 @@ const TodoListForm = ({ setToDos, usuario, labels = [], setLabels = () => { }, a
 
         const dateTemp = moment(date).isValid() ? moment(date).format("DD/MM/YYYY") : moment().format("DD/MM/YYYY");
         const horas = horasEstimadas === "" || isNaN(parseFloat(horasEstimadas)) ? null : parseFloat(horasEstimadas);
-        const newTodo = { id: uuidv4(), title, description, prioridad, interesadoName, interesadoId, label, done: false, dueDate: dateTemp, horasEstimadas: horas };
+        const newTodo = { id: uuidv4(), title, description, prioridad, tipo, interesadoName, interesadoId, label, done: false, dueDate: dateTemp, horasEstimadas: horas };
 
         if (!addTaskCallback) {
             setToDos(prevTodos => {
@@ -63,6 +65,7 @@ const TodoListForm = ({ setToDos, usuario, labels = [], setLabels = () => { }, a
         setTitle('');
         setDescription('');
         setPrioridad('');
+        setTipo('GENERAL');
         setDate(null);
         setLabel('');
         setHorasEstimadas('');
@@ -121,7 +124,6 @@ const TodoListForm = ({ setToDos, usuario, labels = [], setLabels = () => { }, a
                                 focused={focus}
                                 onFocusChange={({ focused }) => { setFocus(focused) }}
                                 id={`component-${uuidv4()}`}
-                                style={{ fontFamily: 'Open Sans, sans-serif' }}
                             />
                         </Col>
 
@@ -136,6 +138,19 @@ const TodoListForm = ({ setToDos, usuario, labels = [], setLabels = () => { }, a
                                     <Dropdown.Item eventKey={'H'} active={prioridad === 'H'}><i className="bi bi-flag text-danger mr-1"></i>Alta</Dropdown.Item>
                                 </Dropdown.Menu>
                             </Dropdown>
+                        </Col>
+
+                        <Col className="col-md-auto">
+                            <Form.Control
+                                as="select"
+                                value={tipo}
+                                onChange={e => setTipo(e.target.value)}
+                                title="Categoría de la tarea"
+                            >
+                                {TIPOS_TODO.map((item) => (
+                                    <option key={item.value} value={item.value}>{item.label}</option>
+                                ))}
+                            </Form.Control>
                         </Col>
 
                         <Col className="col-md-auto">

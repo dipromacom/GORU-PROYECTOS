@@ -221,12 +221,6 @@ const batchReducer = (state = defaultState, action = {}) => {
         closed: true,
       };
 
-    case types.CLOSE_BATCH_SUCCESS:
-      return {
-        ...state,
-        closed: false,
-      };
-    
     case types.GET_CLOSED_BATCHES_REQUEST:
       return {
         ...state,
@@ -273,18 +267,18 @@ const batchReducer = (state = defaultState, action = {}) => {
         };
       case types.GET_BATCH_BY_PROJECT_ID_REQUEST: 
         return {
-          ... state,
+          ...state,
           isLoading: true
         };
       case types.GET_BATCH_BY_PROJECT_ID_SUCCESS: 
         return {
-          ... state,
+          ...state,
           isLoading: false,
           batchParentProject
         };
       case types.GET_BATCH_BY_PROJECT_ID_ERROR: 
         return {
-          ... state,
+          ...state,
           isLoading: false,
           batchParentProject: {}
         };

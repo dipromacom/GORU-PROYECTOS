@@ -1,5 +1,16 @@
 const TareaUtils = require('../utils/tareas-utils');
 
+const parseFiltrosTarea = (query) => {
+    const filtros = query || {};
+    const tiposValidos = ['BUG', 'PROBLEMA', 'IMPEDIMENTO', 'GENERAL'];
+    const tipoRaw = typeof filtros.tipo === 'string' ? filtros.tipo.toUpperCase() : null;
+    return {
+        tipo: tipoRaw && tiposValidos.indexOf(tipoRaw) !== -1 ? tipoRaw : null,
+        idInteresado: filtros.interesadoId || null,
+        prioridad: filtros.prioridad || null
+    };
+};
+
 const getUndoneTareas = async (req, res) => {
     try {
         const { page, limit, projectId, done } = req.query;
@@ -10,7 +21,8 @@ const getUndoneTareas = async (req, res) => {
 
         const tareas = await TareaUtils.getTareas(page, limit, {
             proyectoId: projectId,
-            isDone: parsedDone
+            isDone: parsedDone,
+            ...parseFiltrosTarea(req.query)
         });
 
         return res.status(201).json({ success: true, data: tareas });
@@ -34,7 +46,8 @@ const getTareasDashboard = async (req, res) => {
         const tareas = await TareaUtils.getTareasByUser({
             usuarioId,
             modo,
-            isDone: parsedDone
+            isDone: parsedDone,
+            ...parseFiltrosTarea(req.query)
         });
 
         return res.status(200).json({ success: true, data: tareas });
@@ -46,7 +59,6 @@ const getTareasDashboard = async (req, res) => {
 const createTarea = async (req, res) => {
     try {
         const { task } = req.body
-        console.log("Nuevo req.body recibido:", req.body);
         await TareaUtils.createTarea(task)
         const { proyectoId } = task
         const tareas = await TareaUtils.getTareas(undefined, undefined, {
@@ -107,11 +119,34 @@ const updateTareaHorasEstimadas = async (req, res) => {
     }
 }
 
+const updateTareaTipo = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { tipo } = req.body || {};
+        const tareaUpdated = await TareaUtils.updateTipoTarea(id, tipo);
+        const { done } = req.query;
+
+        let parsedDone = null;
+        if (done === "true") parsedDone = true;
+        else if (done === "false") parsedDone = false;
+
+        const tareas = await TareaUtils.getTareas(undefined, undefined, {
+            proyectoId: tareaUpdated.proyecto_id,
+            isDone: parsedDone,
+            ...parseFiltrosTarea(req.query)
+        });
+        return res.status(200).json({ success: true, data: tareas });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: error.message });
+    }
+};
+
 module.exports = {
     getUndoneTareas,
     createTarea,
     createTareaBatch,
     markTaskAsDone,
     updateTareaHorasEstimadas,
+    updateTareaTipo,
     getTareasDashboard
 }

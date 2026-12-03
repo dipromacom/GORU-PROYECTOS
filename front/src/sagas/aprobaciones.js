@@ -44,7 +44,7 @@ function* solicitarAprobacionSaga(action) {
         toast.success("Solicitud de aprobación enviada con éxito. Se notificó a los aprobadores por correo.");
 
         // Refrescar solicitudes y bloqueo del módulo
-        yield put({ type: types.GET_SOLICITUDES_REQUEST, proyectoId: action.proyectoId });
+        yield put({ type: types.GET_SOLICITUDES_REQUEST, proyectoId: action.proyectoId, background: true });
         if (action.payload && action.payload.moduloTipo) {
             yield put({
                 type: types.GET_BLOQUEO_REQUEST,
@@ -79,11 +79,11 @@ function* votarAprobacionSaga(action) {
 
         // Refrescar solicitudes
         if (action.proyectoId) {
-            yield put({ type: types.GET_SOLICITUDES_REQUEST, proyectoId: action.proyectoId });
+            yield put({ type: types.GET_SOLICITUDES_REQUEST, proyectoId: action.proyectoId, background: true });
             yield delay(800);
-            yield put({ type: types.GET_SOLICITUDES_REQUEST, proyectoId: action.proyectoId });
+            yield put({ type: types.GET_SOLICITUDES_REQUEST, proyectoId: action.proyectoId, background: true });
             yield delay(1500);
-            yield put({ type: types.GET_SOLICITUDES_REQUEST, proyectoId: action.proyectoId });
+            yield put({ type: types.GET_SOLICITUDES_REQUEST, proyectoId: action.proyectoId, background: true });
         }
 
         if (action.onSuccess) {
@@ -97,10 +97,12 @@ function* votarAprobacionSaga(action) {
     }
 }
 
-export default [
+const aprobacionesSagas = [
     takeLatest(types.GET_CANDIDATOS_REQUEST, getCandidatosSaga),
     takeLatest(types.GET_SOLICITUDES_REQUEST, getSolicitudesSaga),
     takeLatest(types.GET_BLOQUEO_REQUEST, getBloqueoSaga),
     takeLatest(types.SOLICITAR_APROBACION_REQUEST, solicitarAprobacionSaga),
     takeLatest(types.VOTAR_APROBACION_REQUEST, votarAprobacionSaga),
 ];
+
+export default aprobacionesSagas;

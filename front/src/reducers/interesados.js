@@ -1,4 +1,3 @@
-import moment from "moment";
 
 export const types = {
     CREATE_INTERESTED_REQUEST: "interested/CREATE_INTERESTED_REQUEST",

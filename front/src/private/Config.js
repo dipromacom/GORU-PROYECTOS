@@ -4,7 +4,7 @@ import SubMenuConfig from "../components/submenuConfig/SubMenuConfig";
 import "../css/Commons.css";
 import "./Config.css";
 
-function Config({}) {
+function Config() {
 
   return (
     <div className="page-menu-container">

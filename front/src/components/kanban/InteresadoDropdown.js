@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Dropdown, ButtonGroup } from "react-bootstrap";
 
 const InteresadoDropdown = ({ interesados = [], task = {}, editTask, cerrado }) => {
-    const [interesadoId, setInteresadoId] = useState(task?.interesadoId || "");
+    const [, setInteresadoId] = useState(task?.interesadoId || "");
     const [interesadoName, setInteresadoName] = useState(
         interesados.find(i => String(i.id) === String(task?.interesadoId))?.nombre_interesado || ""
     );

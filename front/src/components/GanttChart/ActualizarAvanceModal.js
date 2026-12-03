@@ -49,10 +49,6 @@ const ActualizarAvanceModal = ({
         onHide();
     };
 
-    const targetTasksCount = alcance === "selected"
-        ? (selectedTaskIds.length > 0 ? selectedTaskIds.length : tasks.filter(t => t.type !== "group").length)
-        : tasks.filter(t => t.type !== "group").length;
-
     return (
         <Modal
             show={show}

@@ -1,6 +1,5 @@
 import React from 'react';
 import { Doughnut, Polar } from 'react-chartjs-2';
-import { Badge } from 'react-bootstrap'; // Usaremos Badge de react-bootstrap
 
 
 // Definición de colores
@@ -116,7 +115,6 @@ const PerformancePolarChart = ({ dataValues }) => {
                         const data = chart.data;
                         return data.labels.map((label, i) => {
                             const value = data.datasets[0].data[i];
-                            const metric = metrics[i];
 
                             // Determinar estado
                             let status = '';

@@ -8,7 +8,6 @@ import {
     Dropdown,
     DropdownButton,
     Row,
-    Col,
 } from "react-bootstrap";
 
 import AddNewTaskInput from "./AddNewTaskInput";
@@ -53,6 +52,7 @@ const Column = ({
                 variant="outline-secondary"
                 size="sm"
                 id="dropdown-menu-align-right"
+                title={<i className="bi bi-three-dots-vertical" aria-hidden="true"></i>}
             >
                 <Dropdown.Item
                     onClick={() => {

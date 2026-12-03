@@ -1,8 +1,8 @@
 import { Button } from 'react-bootstrap'; // Importar correctamente el botón de react-bootstrap
 import { Modal, Table, Form } from 'react-bootstrap';
 import React from "react";
-import { useEffect, useState } from "react";
-import { useSelector, useDispatch, connect } from 'react-redux';
+import { useCallback, useEffect, useState } from "react";
+import { useDispatch, connect } from 'react-redux';
 import { useParams } from 'react-router-dom'
 import { actions, selectors } from "../../reducers/project";
 import './matrizComponents.css';
@@ -28,10 +28,8 @@ export const MatrizInteresados = ({ projectID, showNotification, isLoading}) => 
     const [accionEstrategica, setAccionEstrategica] = useState('');
     const [expectativasProyecto, setExpectativasProyecto] = useState('');
     const [responsableEstrategia, setResponsableEstrategia] = useState('');
-    const [numeracion, setNumeracion] = useState(1); // Estado para la numeración
     // const [idInteresado, setIdInteresado] = useState('');
     const [interesado, setInteresado] = useState('');
-    const [codigo, setCodigo] = useState('');
     const [rol, setRol] = useState('');
     const [cargo, setCargo] = useState('');
     const [companiaClasificacion, setCompaniaClasificacion] = useState('');
@@ -47,7 +45,7 @@ export const MatrizInteresados = ({ projectID, showNotification, isLoading}) => 
     const [influencia, setInfluencia] = useState('');
     const [conocimiento, setConocimiento] = useState('');
     const [otrosDatosContacto, setOtrosDatosContacto] = useState('');
-    const [editIndex, setEditIndex] = useState(null);
+    const [editIndex] = useState(null);
     const [showModal, setShowModal] = useState(false); // Estado para el modal
     const [showConfirmModal, setShowConfirmModal] = useState(false); // Modal para confirmar que el interesado fue agregado
     const [fechasNoDisponibilidad, setFechasNoDisponibilidad] = useState([]);
@@ -56,13 +54,13 @@ export const MatrizInteresados = ({ projectID, showNotification, isLoading}) => 
     const handleCloseModal = () => setShowModal(false);
     const handleCloseConfirmModal = () => setShowConfirmModal(false);
 
-    const generarSiguienteId = () => {
+    const generarSiguienteId = useCallback(() => {
         if (interesados.length === 0) {
             return '001'; // Iniciar siempre en '001' si no hay interesados
         }
         const ultimoId = parseInt(interesados[interesados.length - 1].id_interesado, 10) || 0;
         return (ultimoId + 1).toString().padStart(3, '0'); // Aumenta y rellena con ceros
-    };
+    }, [interesados]);
     
     // useEffect(() =>{
     //     dispatch(actions.getInteresadosRequest(routeParams.id));
@@ -71,7 +69,7 @@ export const MatrizInteresados = ({ projectID, showNotification, isLoading}) => 
     useEffect(() => {
         const nuevoId = generarSiguienteId();
         setIdInteresado(nuevoId);
-    }, [interesados]);
+    }, [interesados, generarSiguienteId]);
 
     // const editarInteresado = (index) => {
     //     const interesadoSeleccionado = interesados[index];
@@ -170,11 +168,6 @@ export const MatrizInteresados = ({ projectID, showNotification, isLoading}) => 
         setInteresados(nuevosInteresados); // Actualiza el estado
     };
 
-    const validateEmail = (email) => {
-        const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        return regex.test(email);
-    };
-
     const agregarInteresado = (e) => {
         e.preventDefault();
         console.log('Formulario enviado'); // Verifica si se está ejecutando
@@ -205,7 +198,6 @@ export const MatrizInteresados = ({ projectID, showNotification, isLoading}) => 
                 fechaInicio: fecha.fechaInicio,
                 fechaFin: fecha.fechaFin,
             })),
-            expectativasProyecto,
             evaluacion: {
                 compromiso,
                 poder,

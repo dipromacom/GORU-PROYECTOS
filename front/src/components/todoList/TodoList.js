@@ -3,12 +3,25 @@ import { useEffect, useState, useMemo } from "react";
 import TodoListForm from "./TodoListForm";
 import TodoItem from "./TodoItem";
 import './TodoList.css'
-import { DotLottieReact } from '@lottiefiles/dotlottie-react';
 import { ProgressBar, Row, Col } from "react-bootstrap";
 import moment from "moment";
 
-const TodoList = ({ toDo = [], persona, usuario, setToDos, enableCheck = true, setTaskFilter, addTaskCallback, markAsDoneCallback, updateHorasEstimadasCallback, interesado, ejecutado, cerrado, onPerformanceChange = () => { }, projectId, proyectoId }) => {
+const TodoList = ({ toDo = [], persona, usuario, setToDos, enableCheck = true, setTaskFilter, addTaskCallback, markAsDoneCallback, updateHorasEstimadasCallback, updateTipoCallback, interesado, ejecutado, cerrado, onPerformanceChange = () => { }, projectId, proyectoId }) => {
     const [labels, setLabels] = useState([])
+
+    const updateTipo = (id, tipo) => {
+        if (typeof updateTipoCallback === 'function') {
+            updateTipoCallback(id, tipo);
+        } else if (typeof setToDos === 'function') {
+            setToDos(prev => (prev || []).map(todo => {
+                if (!todo) return todo;
+                if (todo.id === id) {
+                    return { ...todo, tipo };
+                }
+                return todo;
+            }));
+        }
+    }
 
     const updateHorasEstimadas = (id, horas) => {
         if (typeof updateHorasEstimadasCallback === 'function') {
@@ -81,7 +94,7 @@ const TodoList = ({ toDo = [], persona, usuario, setToDos, enableCheck = true, s
         if (ejecutado || cerrado) {
             onPerformanceChange('todo', performanceData);
         }
-    }, [performanceData, ejecutado, cerrado]);
+    }, [performanceData, ejecutado, cerrado, onPerformanceChange]);
 
     return (
         <div className="todo-list mb-5">
@@ -134,6 +147,7 @@ const TodoList = ({ toDo = [], persona, usuario, setToDos, enableCheck = true, s
                                     {...item}
                                     onComplete={(id, closeDate, observacion) => markAsDone(id, closeDate, observacion)}
                                     onUpdateHorasEstimadas={updateHorasEstimadas}
+                                    onUpdateTipo={updateTipo}
                                     onDelete={id => deleteItemHandler(id)}
                                     forceVisible // 🔹 nueva prop para evitar estilos raros
                                     cerrado={cerrado}
@@ -149,12 +163,7 @@ const TodoList = ({ toDo = [], persona, usuario, setToDos, enableCheck = true, s
             ) : (
                 <div className="pt-3 text-center">
                     <h2 className="mb-2">
-                        <DotLottieReact
-                            loop
-                            autoplay
-                            style={{ width: "300px", height: "300px", margin: "auto" }}
-                            src="https://lottie.host/27602164-6ebf-41b6-b99a-fe19dd171d77/qcF7qMxLIS.json"
-                        />
+                        <i className="bi bi-clipboard2-check d-block mx-auto" style={{ fontSize: "100px", color: "#60cd26" }} aria-hidden="true"></i>
                         <br />
                         No hay tareas
                     </h2>

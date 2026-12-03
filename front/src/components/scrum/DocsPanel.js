@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     Row, Col, Card, Button, Form, Table, Spinner, Alert, Modal, Tabs, Tab, ListGroup, InputGroup,
 } from 'react-bootstrap';
@@ -46,6 +46,9 @@ function DocsPanel({
     const [commentSaving, setCommentSaving] = useState(false);
     const [showAprobacionModal, setShowAprobacionModal] = useState(false);
     const [docToApprove, setDocToApprove] = useState(null);
+    const mountedRef = useRef(true);
+
+    useEffect(() => () => { mountedRef.current = false; }, []);
 
     const loadDocs = useCallback(() => {
         setLoading(true);
@@ -55,25 +58,37 @@ function DocsPanel({
         if (filterEpic) params.epic_id = filterEpic;
         Api.getScrumDocuments(projectId, params)
             .then((res) => {
+                if (!mountedRef.current) return;
                 setDocuments(res.data.documents || []);
                 setError(null);
             })
-            .catch((e) => setError(e.response?.data?.message || 'Error al cargar documentos'))
-            .finally(() => setLoading(false));
+            .catch((e) => {
+                if (mountedRef.current) setError(e.response?.data?.message || 'Error al cargar documentos');
+            })
+            .finally(() => {
+                if (mountedRef.current) setLoading(false);
+            });
     }, [projectId, filterTipo, filterSprint, filterEpic]);
 
     useEffect(() => { loadDocs(); }, [loadDocs]);
 
     useEffect(() => {
         Api.getSolicitudesProyecto(projectId)
-            .then((res) => setSolicitudes(Array.isArray(res.data?.data) ? res.data.data : []))
-            .catch(() => setSolicitudes([]));
+            .then((res) => {
+                if (mountedRef.current) setSolicitudes(Array.isArray(res.data?.data) ? res.data.data : []);
+            })
+            .catch(() => {
+                if (mountedRef.current) setSolicitudes([]);
+            });
         Api.getProyectoByID(projectId)
             .then((res) => {
+                if (!mountedRef.current) return;
                 const p = res.data?.data || {};
                 setRiesgos(Array.isArray(p.riesgos) ? p.riesgos : []);
             })
-            .catch(() => setRiesgos([]));
+            .catch(() => {
+                if (mountedRef.current) setRiesgos([]);
+            });
     }, [projectId]);
 
     const stats = useMemo(() => ({
@@ -102,7 +117,7 @@ function DocsPanel({
             (d.titulo || '').toLowerCase().includes(q)
             || (d.descripcion || '').toLowerCase().includes(q)
             || labelFor(DOCUMENT_TYPES, d.tipo).toLowerCase().includes(q));
-    }, [documents, search, viewTab]);
+    }, [documents, search, viewTab, filterAlcance]);
 
     const recentUpdates = useMemo(() =>
         [...documents].sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt)).slice(0, 5),

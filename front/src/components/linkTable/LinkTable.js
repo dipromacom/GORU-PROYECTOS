@@ -66,7 +66,7 @@ function SubRowAsync({ row, rowProps, visibleColumns }) {
     return () => {
       clearTimeout(timer);
     }
-  }, []);
+  }, [row.original.Opcion, row.original.OpcionCustom]);
 
   return (
     <SubRows 
@@ -86,8 +86,7 @@ function LinkTable ({ columns: userColumns, data, renderRowSubComponent }) {
     headerGroups,
     rows,
     prepareRow,
-    visibleColumns,
-    state: { expanded }
+    visibleColumns
   } = useTable(
     {
       columns: userColumns,

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Button, Col, ListGroup } from 'react-bootstrap';
+import { Button, Col, ListGroup } from 'react-bootstrap';
 import Form from 'react-bootstrap/Form'
 import { SingleDatePicker } from 'react-dates';
 import "./InputTexListWithDate.css"
@@ -10,7 +10,6 @@ const InputTextListWithDate = ({ list, setList, duration = 0, disabled=false }) 
     const [description, setDescription] = useState('');
     const [date, setDate] = useState('');
     const [focus, setFocus] = useState(false)
-    const [showAlert, setShowAlert] = useState(false)
 
     // NUEVA FUNCIÓN: Manejar edición de fecha en un hito existente
     const handleEditDate = (index, newDate) => {

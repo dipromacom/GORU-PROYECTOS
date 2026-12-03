@@ -146,9 +146,6 @@ const rolProyectoReducer = (state = defaultState, action = {}) => {
                 errorMessage: action.errorMessage || state.errorMessage,
             };
 
-        case types.ASSIGN_ROL_SUCCESS:
-            return { ...state, isSavingRol: false, /* No actualizamos la lista aquí directamente, se hace en el front */ };
-
         case types.DELETE_USUARIO_PROYECTO_SUCCESS:
             // Filtramos el usuario eliminado
             return {

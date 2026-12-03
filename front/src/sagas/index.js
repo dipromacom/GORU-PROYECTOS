@@ -24,6 +24,7 @@ import programa from "./programa";
 import scrum from "./scrum";
 import timesheet from "./timesheet";
 import aprobaciones from "./aprobaciones";
+import notificaciones from "./notificaciones";
 
 
 
@@ -54,6 +55,7 @@ const sagas = [
   ...scrum,
   ...timesheet,
   ...aprobaciones,
+  ...notificaciones,
 ];
 
 export default function* rootSaga() {

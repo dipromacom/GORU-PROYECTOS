@@ -1,0 +1,47 @@
+.notificaciones-toggle {
+  position: relative;
+  background: transparent !important;
+  border: 0 !important;
+  color: inherit;
+  font-size: 1.2rem;
+  padding: 4px 8px;
+  line-height: 1;
+}
+
+.notificaciones-toggle:focus,
+.notificaciones-toggle:active {
+  box-shadow: none !important;
+}
+
+.notificaciones-badge {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  font-size: 0.65rem;
+  line-height: 1.2;
+}
+
+.notificaciones-menu {
+  width: 360px;
+  max-width: 90vw;
+  padding-bottom: 0;
+}
+
+.notificaciones-list {
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.notificacion-item {
+  white-space: normal;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid #f1f1f1;
+}
+
+.notificacion-no-leida {
+  background-color: #f0f6ff;
+}
+
+.notificacion-item strong {
+  font-size: 0.875rem;
+}

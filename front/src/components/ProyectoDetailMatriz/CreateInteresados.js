@@ -1,14 +1,12 @@
 import { Button } from 'react-bootstrap'; // Importar correctamente el botón de react-bootstrap
 import { Modal, Table, Form } from 'react-bootstrap';
 import React from "react";
-import { useEffect, useState } from "react";
-import { useSelector, useDispatch, connect } from 'react-redux';
+import { useCallback, useEffect, useState } from "react";
+import { useDispatch, connect } from 'react-redux';
 import { useParams } from 'react-router-dom'
 import { actions, selectors } from "../../reducers/project";
 import { toast } from 'react-toastify';
 import './matrizComponents.css';
-import TodoListForm from '../todoList/TodoListForm';
-import ViewInteresados from './ViewInteresados';
 
 export const CreateInteresados = ({ onNavigate, nombreinteresado, codInteresado, SetInteresado, esPrograma, usuariosAsignados = [] }) => {
     const dispatch = useDispatch();
@@ -20,10 +18,9 @@ export const CreateInteresados = ({ onNavigate, nombreinteresado, codInteresado,
     const [accionEstrategica, setAccionEstrategica] = useState('');
     const [expectativasProyecto, setExpectativasProyecto] = useState('');
     const [responsableEstrategia, setResponsableEstrategia] = useState('');
-    const [numeracion, setNumeracion] = useState(1); // Estado para la numeración
     // const [idInteresado, setIdInteresado] = useState('');
     const [interesado, setInteresado] = useState('');
-    const [codigo, setCodigo] = useState('');
+    const [, setCodigo] = useState('');
     const [rol, setRol] = useState('');
     const [cargo, setCargo] = useState('');
     const [companiaClasificacion, setCompaniaClasificacion] = useState('');
@@ -39,20 +36,14 @@ export const CreateInteresados = ({ onNavigate, nombreinteresado, codInteresado,
     const [influencia, setInfluencia] = useState('');
     const [conocimiento, setConocimiento] = useState('');
     const [otrosDatosContacto, setOtrosDatosContacto] = useState('');
-    const [editIndex, setEditIndex] = useState(null);
+    const [editIndex] = useState(null);
     const [showModal, setShowModal] = useState(false); // Estado para el modal
     const [showConfirmModal, setShowConfirmModal] = useState(false); // Modal para confirmar que el interesado fue agregado
     const [fechasNoDisponibilidad, setFechasNoDisponibilidad] = useState([]);
-    const [interesados, setInteresados] = useState([]); // Inicializa como un array vacío
+    const [, setInteresados] = useState([]);
     const [idInteresado, setIdInteresado] = useState('001');
     const handleCloseModal = () => setShowModal(false);
     const handleCloseConfirmModal = () => setShowConfirmModal(false);
-    const [acciones, setAcciones] = useState([]);
-    const [mostrarTabla, setMostrarTabla] = useState(false);  // Nuevo estado para mostrar la tabla
-    const [fechaFinAccion, setFechaFinAccion] = useState('');
-    const [fechaInicioAccion, setFechaInicioAccion] = useState('');
-    const [verInteresados, setVerInteresados] = useState(false);
-    const [mostrarInteresados, setMostrarInteresados] = useState(false);
 
     const labelText = esPrograma ? "Componente" : "Compañía / Clasificación";
     const placeholderText = esPrograma ? "Ingrese el componente" : "Ingrese la compañía o clasificación";
@@ -106,66 +97,17 @@ export const CreateInteresados = ({ onNavigate, nombreinteresado, codInteresado,
         setValoracion(valoracionCalculada);
     }, [compromiso, poder, influencia, conocimiento, interesActitud]);
 
-    const calcularFechaFin = () => {
-        const fechaHoy = new Date();
-        fechaHoy.setDate(fechaHoy.getDate() + 7); // Sumar 7 días
-        const fechaFin = fechaHoy.toISOString().split('T')[0]; // Formato YYYY-MM-DD
-        return fechaFin;
-    };
-
-    const tileClassName = ({ date }) => {
-        for (const accion of acciones) {
-            const inicio = new Date(accion.fechaInicio);
-            const fin = new Date(accion.fechaFinAccion);
-
-            if (date >= inicio && date <= fin) {
-                return 'active-date'; // Fecha activa
-            } else if (date < inicio) {
-                return 'future-date'; // Fecha futura
-            } else if (date > fin) {
-                return 'past-date'; // Fecha pasada
-            }
-        }
-        return null;
-    };
-
-    const handleAddAccion = () => {
-        if (!accionEstrategica) {
-            alert('El campo "Acción Estratégica" está vacío. Por favor, complételo.');
-        } else if (!interesado) {
-            alert('El campo "Responsable" está vacío. Por favor, complételo.');
-        } else if (!fechaFinAccion) {
-            alert('El campo "Fecha Fin Acción" está vacío. Por favor, complételo.');
-        } else {
-            const nuevaAccion = {
-                accion: accionEstrategica,
-                responsable: interesado,
-                fechaInicio: new Date().toISOString().split('T')[0], // Fecha actual (solo la parte de la fecha)
-                fechaFinAccion: fechaFinAccion,
-                diasRestantes: Math.ceil(
-                    (new Date(fechaFinAccion) - new Date()) / (1000 * 60 * 60 * 24)
-                ),
-            };
-
-            setAcciones([...acciones, nuevaAccion]);
-            setAccionEstrategica('');
-            setFechaInicioAccion('');
-            setFechaFinAccion('');
-            setMostrarTabla(true);
-        }
-    };
-
-    const generarSiguienteCodigo = () => {
+    const generarSiguienteCodigo = useCallback(() => {
         const cantidad = nombreinteresado && nombreinteresado.length ? nombreinteresado.length : 0;
         const nuevoNumero = cantidad + 1;
         return nuevoNumero.toString().padStart(3, '0');
-    };
+    }, [nombreinteresado]);
 
     useEffect(() => {
         const nuevoCodigo = generarSiguienteCodigo();
         setIdInteresado(nuevoCodigo);
         setCodigo(nuevoCodigo);
-    }, [nombreinteresado]);
+    }, [nombreinteresado, generarSiguienteCodigo]);
 
 
 
@@ -234,17 +176,6 @@ export const CreateInteresados = ({ onNavigate, nombreinteresado, codInteresado,
     const removeFechaNoDisponibilidad = (index) => {
         const nuevasFechas = fechasNoDisponibilidad.filter((_, i) => i !== index);
         setFechasNoDisponibilidad(nuevasFechas);
-    };
-
-    const eliminarInteresado = (index) => {
-        // Crea una nueva lista excluyendo el interesado que se quiere eliminar
-        const nuevosInteresados = interesados.filter((_, i) => i !== index);
-        setInteresados(nuevosInteresados); // Actualiza el estado
-    };
-
-    const validateEmail = (email) => {
-        const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        return regex.test(email);
     };
 
     const agregarInteresado = async (e) => {

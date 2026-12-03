@@ -25,10 +25,6 @@ function Default({ dispatch, component, isAuthenticated, user, ...props }) {
     dispatch(routesActions.goTo("login"));
   }
 
-  function goToCreateUser() {
-    dispatch(routesActions.goTo("signUp"));
-  }
-
   function goToHome() {
     dispatch(routesActions.goTo(""));
   }

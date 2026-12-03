@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Modal, Button, Form, ProgressBar, Alert } from 'react-bootstrap';
+import { Modal, Button, ProgressBar, Alert } from 'react-bootstrap';
 import { useDispatch } from 'react-redux';
 import { actions as surveyActions } from "../../reducers/encuesta-satisfaccion";
 import StepOne from './StepOne';

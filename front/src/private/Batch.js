@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useState, useEffect } from "react";
 import { connect } from "react-redux";
 import "../css/Commons.css";
 import "./Batch.css";
@@ -20,9 +20,9 @@ function Batch({ dispatch, isLoading, usuario, created }) {
     dispatch(batchActions.createBatch(nombre, descripcion, usuario.id));
   }
 
-  function init() {
+  const init = useCallback(() => {
     dispatch(batchActions.init());
-  }
+  }, [dispatch]);
   
   useEffect(() => {
     function creationResult() {
@@ -33,7 +33,7 @@ function Batch({ dispatch, isLoading, usuario, created }) {
 
     creationResult();
     return () => { init() };
-  }, [created]);
+  }, [created, init]);
 
   useEffect(() => {
     function validateActiveBatch() {
@@ -43,7 +43,7 @@ function Batch({ dispatch, isLoading, usuario, created }) {
     }
     
     validateActiveBatch();
-  }, [usuario]);
+  }, [usuario, dispatch]);
 
   return (
     <div className="page-container">

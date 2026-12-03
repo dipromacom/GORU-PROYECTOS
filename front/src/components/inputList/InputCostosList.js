@@ -25,7 +25,7 @@ const InputCostosList = ({
 }) => {
     const [focusedField, setFocusedField] = useState(null);
 
-    const safeCostoEntregable = Array.isArray(costoEntregable) ? costoEntregable : [];
+    const safeCostoEntregable = useMemo(() => Array.isArray(costoEntregable) ? costoEntregable : [], [costoEntregable]);
 
     const unformatToNumber = (value) => {
         if (!value || value === "") return "0";
@@ -94,7 +94,7 @@ const InputCostosList = ({
             onSummaryChange('costoDesviacion', porcentajeDesviacion);
             onPerformanceChange('costos', performanceData);
         }
-    }, [porcentajeDesviacion, performanceData, ejecutado, cerrado]);
+    }, [porcentajeDesviacion, performanceData, ejecutado, cerrado, onPerformanceChange, onSummaryChange]);
 
     const formatToEcuador = (number) => {
         const val = unformatToNumber(number);

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Modal, Tab, Nav } from 'react-bootstrap';
 import { connect } from 'react-redux';
 import { actions, selectors } from '../../reducers/rolProyecto';
-import { actions as sessionActions, selectors as sessionSelectors } from '../../reducers/session';
+import { selectors as sessionSelectors } from '../../reducers/session';
 import AssignUserRole from './AssignUserRole';
 import ManageProjectRoles from './ManageProjectRoles';
 

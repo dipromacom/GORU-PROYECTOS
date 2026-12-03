@@ -42,10 +42,11 @@ const Task = ({
     };
 
     const [horasEstimadas, setHorasEstimadas] = useState(task?.horas_estimadas ?? "");
+    const horasEstimadasTask = task && task.horas_estimadas;
 
     useEffect(() => {
-        setHorasEstimadas(task?.horas_estimadas ?? "");
-    }, [task && task.horas_estimadas]);
+        setHorasEstimadas(horasEstimadasTask ?? "");
+    }, [horasEstimadasTask]);
 
     const commitHorasEstimadas = () => {
         if (!task?.id) return;

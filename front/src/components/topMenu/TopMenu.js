@@ -8,6 +8,7 @@ import { actions as sessionActions, selectors as sessionSelectors } from "../../
 import { actions as routesActions } from "../../reducers/routes";
 import { actions as personaActions, selectors as personaSelectors } from "../../reducers/persona";
 import GoogleAppsMenu from "../GoogleAppsMenu/GoogleAppsMenu";
+import NotificacionesBell from "../notificaciones/NotificacionesBell";
 
 function TopMenu({ dispatch, persona, user }) {
   const [txtBuscar, setTxtBuscar] = useState("");
@@ -59,10 +60,10 @@ function TopMenu({ dispatch, persona, user }) {
 
   useEffect(() => {
     function init() {
-      if (persona != undefined && persona != null) {
+      if (persona !== undefined && persona !== null) {
         const { nombre, apellido } = persona;
         const nombreCompleto = capitalizeFirstLetter(nombre) + ' ' + capitalizeFirstLetter(apellido);
-        if (nombreCompleto != "") {
+        if (nombreCompleto !== "") {
           setNombre(nombreCompleto);
         }
       }
@@ -160,8 +161,8 @@ function TopMenu({ dispatch, persona, user }) {
           <div className="float-left top-menu-item top-menu-text" onClick={() => handleMenuItemClick("timesheet")} title="Hoja de Tiempos (Calendario de Actividades)">
             <p><i className="bi bi-clock-history me-1" />Tiempos</p>
           </div>
-          <div className="float-left top-menu-item">
-            <img src={`/icons/Notificaciones.svg`} alt="Notificaciones"></img>
+          <div className="float-left top-menu-item notificaciones-top-menu">
+            <NotificacionesBell />
           </div>
 
           <div className="float-left top-menu-item">

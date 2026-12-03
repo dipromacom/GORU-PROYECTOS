@@ -6,6 +6,7 @@ import { actions as informeActions } from "../../reducers/informe-avance";
 import RiskHeatmapMatrix from '../summaryChart/RiskHeatmapMatrix';
 import { buildNovaStructuredDump, NOVA_DUMP_MAX_CHARS, openNovaPopup, openPopupUrl } from './novaInformeDump';
 import { normalizarLecciones } from '../leccionesAprendidas/LeccionesAprendidas';
+import { beneficiosPlanos, kpisPlanosHastaFecha, nombresResponsables, fechaHoy } from '../../libs/kpiOkr';
 
 /** Recomendaciones de IA (informe de avance guardado): instrucción + bloque --- Cabecera GORU --- en el volcado. */
 const NOVA_INSTR_RECOMENDACIONES =
@@ -55,7 +56,7 @@ const InformeAvanceModal = ({
     const urlAsistenteInforme = ((iaConfig && iaConfig.popup_url) || '').trim();
     const [formData, setFormData] = useState({
         nombrePersona: '',
-        fechaInforme: new Date().toISOString().split('T')[0],
+        fechaInforme: fechaHoy(),
         conclusiones: '',
         proximosPasos: ''
     });
@@ -70,7 +71,7 @@ const InformeAvanceModal = ({
                 nombrePersona: informeEditar.nombre_persona || '',
                 fechaInforme: informeEditar.fecha_informe ?
                     new Date(informeEditar.fecha_informe).toISOString().split('T')[0] :
-                    new Date().toISOString().split('T')[0],
+                    fechaHoy(),
                 conclusiones: informeEditar.conclusiones || '',
                 proximosPasos: informeEditar.proximos_pasos || ''
             });
@@ -79,7 +80,7 @@ const InformeAvanceModal = ({
         } else {
             setFormData({
                 nombrePersona: '',
-                fechaInforme: new Date().toISOString().split('T')[0],
+                fechaInforme: fechaHoy(),
                 conclusiones: '',
                 proximosPasos: ''
             });
@@ -195,6 +196,11 @@ const InformeAvanceModal = ({
         if (isNaN(fecha.getTime())) return true;
         return fecha <= fechaInformeRef;
     });
+
+    // --- Beneficios y KPI/OKR del programa hasta la fecha del informe ---
+    const beneficiosDelPrograma = (projectDetail && projectDetail.beneficios) || [];
+    const beneficiosParaInforme = beneficiosPlanos(beneficiosDelPrograma);
+    const kpiOkrParaInforme = kpisPlanosHastaFecha(beneficiosDelPrograma, formData.fechaInforme);
 
     // --- Impacto acumulado de cambios Aprobados ---
     const getAnalisisImpacto = (s) =>
@@ -327,12 +333,6 @@ const InformeAvanceModal = ({
     const handleRecomendacionesIa = () => {
         abrirNovaVentanaEmergente();
         copiarPortapapeles(NOVA_INSTR_RECOMENDACIONES + getNovaDumpTexto());
-    };
-
-    const handleQueHacemosAhora = () => {
-        setShowIaPlanModal(true);
-        abrirNovaVentanaEmergente();
-        copiarPortapapeles(NOVA_INSTR_PLAN + getNovaDumpTexto());
     };
 
     const handleReabrirNovaPlan = () => {
@@ -981,6 +981,105 @@ const InformeAvanceModal = ({
                                     </>
                                 )}
                             </Row>
+                        </>
+                    )}
+
+                    {/* ── BENEFICIOS Y KPI/OKR DEL PROGRAMA ── */}
+                    {esPrograma && (beneficiosParaInforme.length > 0 || kpiOkrParaInforme.length > 0) && (
+                        <>
+                            <hr className="my-4" />
+                            <h5 className="mb-3 text-primary">
+                                <i className="bi bi-bullseye me-2" />
+                                Beneficios del Programa hasta la fecha del informe
+                                <small className="text-muted ms-2">
+                                    ({formData.fechaInforme
+                                        ? new Date(formData.fechaInforme + 'T00:00:00').toLocaleDateString('es-ES')
+                                        : '-'})
+                                </small>
+                            </h5>
+
+                            {beneficiosParaInforme.length > 0 && (
+                                <>
+                                    <h6 className="fw-bold text-muted">Beneficios</h6>
+                                    <div className="table-responsive mb-4">
+                                        <Table striped bordered hover size="sm">
+                                            <thead className="table-light">
+                                                <tr>
+                                                    <th>Objetivo estratégico</th>
+                                                    <th>Beneficio</th>
+                                                    <th>Fecha límite</th>
+                                                    <th>Cumplimiento</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {beneficiosParaInforme.map((b, idx) => (
+                                                    <tr key={`ben-${idx}`}>
+                                                        <td>{b.objetivo}</td>
+                                                        <td>{b.descripcion}</td>
+                                                        <td style={{ whiteSpace: 'nowrap' }}>
+                                                            {b.deadline
+                                                                ? new Date(b.deadline + 'T00:00:00').toLocaleDateString('es-ES')
+                                                                : '-'}
+                                                        </td>
+                                                        <td>
+                                                            <Badge variant={b.cumplido ? 'success' : 'warning'}>
+                                                                {b.cumplido
+                                                                    ? `Cumplido${b.fechaCumplimiento
+                                                                        ? ' ' + new Date(b.fechaCumplimiento + 'T00:00:00').toLocaleDateString('es-ES')
+                                                                        : ''}`
+                                                                    : 'Pendiente'}
+                                                            </Badge>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </Table>
+                                    </div>
+                                </>
+                            )}
+
+                            {kpiOkrParaInforme.length > 0 && (
+                                <>
+                                    <h6 className="fw-bold text-muted">KPI / OKR</h6>
+                                    <div className="table-responsive mb-3">
+                                        <Table striped bordered hover size="sm">
+                                            <thead className="table-light">
+                                                <tr>
+                                                    <th>Objetivo</th>
+                                                    <th>Tipo</th>
+                                                    <th>Indicador</th>
+                                                    <th>Meta</th>
+                                                    <th>Último valor</th>
+                                                    <th>Fecha</th>
+                                                    <th>Responsables</th>
+                                                    <th>Estado</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {kpiOkrParaInforme.map((kpi, idx) => (
+                                                    <tr key={`kpi-${idx}`}>
+                                                        <td>{kpi.objetivo}</td>
+                                                        <td><Badge variant={kpi.tipo === 'OKR' ? 'info' : 'primary'}>{kpi.tipo}</Badge></td>
+                                                        <td>{kpi.nombre}</td>
+                                                        <td>{kpi.meta}{kpi.sentido === '<=' ? ' (≤)' : ' (≥)'}</td>
+                                                        <td>{kpi.estado.valor !== null ? kpi.estado.valor : '—'}</td>
+                                                        <td style={{ whiteSpace: 'nowrap' }}>
+                                                            {kpi.estado.fecha
+                                                                ? new Date(kpi.estado.fecha + 'T00:00:00').toLocaleDateString('es-ES')
+                                                                : '-'}
+                                                        </td>
+                                                        <td>{nombresResponsables(kpi.responsables)}</td>
+                                                        <td><Badge variant={kpi.estado.variant}>{kpi.estado.label}</Badge></td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </Table>
+                                    </div>
+                                    <Form.Text className="text-muted d-block mb-3">
+                                        El estado se calcula con la última medición registrada hasta la fecha del informe.
+                                    </Form.Text>
+                                </>
+                            )}
                         </>
                     )}
 

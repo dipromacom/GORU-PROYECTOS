@@ -1,4 +1,4 @@
-import { call, put, take, takeLatest } from "redux-saga/effects";
+import { call, put, takeLatest } from "redux-saga/effects";
 import { types } from "../reducers/batch";
 import { types as opcionTypes } from "../reducers/opcion";
 import { push } from "connected-react-router";
@@ -36,7 +36,7 @@ function* handleUserHasActiveBatch({ usuario }) {
   try {
     const response = yield call(Api.userHasActiveBatch, usuario);
     const { data } = response.data;
-    const { hasBatch, activeBatch, setupTerminado } = data;
+    const { hasBatch, activeBatch } = data;
     yield put({ type: types.USER_HAS_ACTIVE_BATCH_SUCCESS, hasBatch, activeBatch });
   } catch (e) {
     onError(e);

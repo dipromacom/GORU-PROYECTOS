@@ -1,44 +1,14 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import "../css/Commons.css";
 import "./Nosotros.css";
 import { connect } from "react-redux";
 
-import Carousel from 'react-multi-carousel';
 import 'react-multi-carousel/lib/styles.css';
 
-import StaffCard from "../components/staffCard/StaffCard";
 import ContactPopup from "../components/contactPopup/ContactPopup";
 import ConctactWidget from "../components/contactWidget/ConctactWidget";
 
 function Nosotros({ dipatch }) {
-
-  const responsive = {
-    largeDesktop: {
-      breakpoint: { max: 3000, min: 1400 },
-      items: 6,
-      slidesToSlide: 1
-    },
-    mediumDesktop: {
-      breakpoint: { max: 1400, min: 1200 },
-      items: 4,
-      slidesToSlide: 1
-    },
-    desktop: {
-      breakpoint: { max: 1200, min: 920 },
-      items: 3,
-      slidesToSlide: 1
-    },
-    tablet: {
-      breakpoint: { max: 920, min: 700 },
-      items: 2,
-      slidesToSlide: 1
-    },
-    mobile: {
-      breakpoint: { max: 700, min: 0 },
-      items: 1,
-      slidesToSlide: 1
-    }
-  };
 
   return (
     <div className="page-container" id="popup-root">
@@ -46,7 +16,7 @@ function Nosotros({ dipatch }) {
     <div className="nosotros-form">
 
       <div>
-          <p style={{ "font-size": "2.5rem", "font-weight": "bold", "color": "#EB5E00" }}>¡Bienvenido!</p>
+          <p style={{ fontSize: "2.5rem", fontWeight: "bold", color: "#EB5E00" }}>¡Bienvenido!</p>
       </div>
       <ContactPopup>
       <ConctactWidget text="Contáctenos"/>
@@ -61,12 +31,12 @@ function Nosotros({ dipatch }) {
 
       <div>
         <div >
-            <p style={{ "font-size": "1.5rem", "font-weight": "bold" }}>
+            <p style={{ fontSize: "1.5rem", fontWeight: "bold" }}>
               Contamos con Softwares de desarrollo nacional que pueden ser personalizados a cada empresa, tales como:
           </p>
         </div>
       </div> 
-        <div style={{ "textAlign": "center" }}><a href="https://spitze-soft.dipromacom.net/productos" target="_blank"><img style={{ "height": "90px" }} src={`/img/GoruEcosistema.png`} alt="GoruEcosistema" ></img></a></div>
+        <div style={{ "textAlign": "center" }}><a href="https://spitze-soft.dipromacom.net/productos" target="_blank" rel="noreferrer"><img style={{ "height": "90px" }} src={`/img/GoruEcosistema.png`} alt="GoruEcosistema" ></img></a></div>
         <hr></hr>
         <div className="home-tools">
           <img src={`/img/GoruEmpresarial.png`} alt="GoruEmpresarial" ></img>

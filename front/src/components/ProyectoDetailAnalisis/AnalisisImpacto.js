@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Button, Form, Alert, Row, Col, Card, Modal, InputGroup } from 'react-bootstrap';
 import { useParams } from 'react-router-dom';
-import { actions, selectors } from "../../reducers/project";
+import { actions } from "../../reducers/project";
 import { useDispatch } from 'react-redux';
 import { toast } from "react-toastify";
 import './analisisImpacto.css';
@@ -25,33 +25,18 @@ export const AnalisisAmbiental = ({ showNotification, projectID, analysisData, c
     ];
 
     const [isSaved, setIsSaved] = useState(false);
-    const [totalSum, setTotalSum] = useState(0);
-    const [criterios, setCriterios] = useState(initialCriteria);
-    const [selectedQuestionIndex, setSelectedQuestionIndex] = useState(0);
+    const [totalSum] = useState(0);
+    const [criterios] = useState(initialCriteria);
     const [criteriosCalificados, setCriteriosCalificados] = useState({});
     const [showResults, setShowResults] = useState(false);
     const [total, setTotal] = useState(0);
-    const [isLoading, setIsLoading] = useState(false);
+    const [isLoading] = useState(false);
     const [showModal, setShowModal] = useState(false);
     const [modalMessage, setModalMessage] = useState("");
     const [documentLink, setDocumentLink] = useState("");
     const [isSaving, setIsSaving] = useState(false);
     const [isLinkSaved, setIsLinkSaved] = useState(false);
-    const [totalFinal, settotalFinal] = useState("");
     // console.log({ numericId, id });
-
-    const handleSelectQuestion = (index) => {
-        setSelectedQuestionIndex(index);
-    };
-
-    const handleCalificar = (calificacion) => {
-        const criterio_id = criterios[selectedQuestionIndex].criterio_id;
-        setCriteriosCalificados({
-            ...criteriosCalificados,
-            [criterio_id]: calificacion
-        });
-    };
-
 
     const handleGuardarAnalisis = (event) => {
         event.preventDefault();
@@ -137,8 +122,6 @@ export const AnalisisAmbiental = ({ showNotification, projectID, analysisData, c
         }
     };
 
-
-    const handleCloseModal = () => setShowModal(false);
 
     return (
         <>
@@ -314,6 +297,7 @@ export const AnalisisAmbiental = ({ showNotification, projectID, analysisData, c
                                             }}
                                             href={documentLink}
                                             target="_blank"
+                                            rel="noopener noreferrer"
                                         >
                                             Acceder
                                         </Button>

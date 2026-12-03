@@ -1,4 +1,4 @@
-import { call, put, take, takeEvery, select } from "redux-saga/effects";
+import { call, put, takeEvery, select } from "redux-saga/effects";
 import { types, selectors } from "../reducers/kanban"
 import * as Api from "../api";
 import { onError } from "../libs/errorLib";
@@ -62,9 +62,9 @@ function* handleDeleteTask({ idTask }) {
     yield put({
         type: types.SET_TASKS_STATUS,
         tasks: {
-            ... tasks,
+            ...tasks,
             byId: {
-                ... taskskById
+                ...taskskById
             },
             allIds: [...allTaskIds]
         },
@@ -81,7 +81,7 @@ function* handleSyncKanban({projectId}){
     try{
         const { status, tasks } = yield select(selectors.getState)
         const response = yield call(Api.syncKanban,{status, tasks, projectId});
-        const { success, message } = response.data;
+        const { success } = response.data;
         if(success){
             yield put({type: types.SYNC_KANBAN_SUCCESS})
         }

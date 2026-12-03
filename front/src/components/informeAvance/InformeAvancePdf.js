@@ -1,5 +1,10 @@
 import React from 'react';
 import { Page, Text, View, Document, StyleSheet, Image } from '@react-pdf/renderer';
+import {
+    beneficiosPlanos,
+    kpisPlanosHastaFecha,
+    nombresResponsables,
+} from '../../libs/kpiOkr';
 
 const styles = StyleSheet.create({
     page: {
@@ -542,6 +547,10 @@ const InformeAvancePdf = ({
         ? leccionesAprendidasTexto.trim()
         : (typeof leccionesAprendidas === 'string' ? leccionesAprendidas.trim() : '');
 
+    const beneficiosDelPrograma = (projectDetail && projectDetail.beneficios) || [];
+    const beneficiosListaPdf = beneficiosPlanos(beneficiosDelPrograma);
+    const kpiOkrListaPdf = kpisPlanosHastaFecha(beneficiosDelPrograma, informe.fecha_informe);
+
     const totalEntregables = (alcanceEntregables || []).length;
     const entregablesCompletados = (alcanceEntregables || []).filter((e) => e && e.completado).length;
     const pctEntregables = totalEntregables > 0 ? Math.round((entregablesCompletados / totalEntregables) * 100) : 0;
@@ -857,7 +866,6 @@ const InformeAvancePdf = ({
                             </View>
                             {listaEncuestas.map((enc, i) => {
                                 const promedio = parseFloat(calcularPromedioEncuesta(enc));
-                                const badgeStyle = promedio >= 4 ? styles.badgeSuccess : promedio >= 3 ? styles.badgeWarning : styles.badgeDanger;
                                 return (
                                     <View key={enc.id} style={i % 2 === 0 ? styles.tableRow : styles.tableRowAlt}>
                                         <Text style={[styles.tableCell, { flex: 2 }]}>{enc.nombre}</Text>
@@ -1245,6 +1253,89 @@ const InformeAvancePdf = ({
                 PÁGINA FINAL — Lecciones, Conclusiones, Próximos Pasos
             ══════════════════════════════════════════════════ */}
             <Page size="A4" style={styles.page}>
+                {esPrograma && (beneficiosListaPdf.length > 0 || kpiOkrListaPdf.length > 0) && (
+                    <View style={styles.section}>
+                        <Text style={styles.sectionTitle}>Beneficios del Programa (hasta la fecha del informe)</Text>
+                        <Text style={{ fontSize: 8, color: '#666', marginBottom: 4 }}>
+                            Fecha del informe: {informe.fecha_informe
+                                ? new Date(String(informe.fecha_informe).slice(0, 10) + 'T00:00:00').toLocaleDateString('es-ES')
+                                : '-'}
+                        </Text>
+
+                        {beneficiosListaPdf.length > 0 && (
+                            <View style={styles.table}>
+                                <View style={styles.tableHeader}>
+                                    <Text style={[styles.tableCellHeader, { flex: 1.6 }]}>Objetivo estratégico</Text>
+                                    <Text style={[styles.tableCellHeader, { flex: 2.2 }]}>Beneficio</Text>
+                                    <Text style={styles.tableCellHeaderCenter}>Fecha límite</Text>
+                                    <Text style={styles.tableCellHeaderCenter}>Cumplimiento</Text>
+                                </View>
+                                {beneficiosListaPdf.map((b, i) => (
+                                    <View key={`ben-${i}`} style={i % 2 === 0 ? styles.tableRow : styles.tableRowAlt}>
+                                        <Text style={[styles.tableCell, { flex: 1.6, fontSize: 7 }]}>{b.objetivo}</Text>
+                                        <Text style={[styles.tableCell, { flex: 2.2, fontSize: 7 }]}>{b.descripcion}</Text>
+                                        <Text style={styles.tableCellCenter}>
+                                            {b.deadline ? new Date(b.deadline + 'T00:00:00').toLocaleDateString('es-ES') : '-'}
+                                        </Text>
+                                        <Text style={styles.tableCellCenter}>
+                                            {b.cumplido
+                                                ? `Cumplido${b.fechaCumplimiento
+                                                    ? ' ' + new Date(b.fechaCumplimiento + 'T00:00:00').toLocaleDateString('es-ES')
+                                                    : ''}`
+                                                : 'Pendiente'}
+                                        </Text>
+                                    </View>
+                                ))}
+                            </View>
+                        )}
+
+                        {kpiOkrListaPdf.length > 0 && (
+                            <>
+                                <Text style={[styles.sectionTitle, { marginTop: 10, fontSize: 11 }]}>KPI / OKR</Text>
+                                <View style={styles.table}>
+                                    <View style={styles.tableHeader}>
+                                        <Text style={[styles.tableCellHeader, { flex: 1.3, fontSize: 7 }]}>Objetivo</Text>
+                                        <Text style={[styles.tableCellHeaderCenter, { flex: 0.5, fontSize: 7 }]}>Tipo</Text>
+                                        <Text style={[styles.tableCellHeader, { flex: 1.5, fontSize: 7 }]}>Indicador</Text>
+                                        <Text style={[styles.tableCellHeaderCenter, { flex: 0.9, fontSize: 7 }]}>Meta</Text>
+                                        <Text style={[styles.tableCellHeaderCenter, { flex: 0.8, fontSize: 7 }]}>Último valor</Text>
+                                        <Text style={[styles.tableCellHeaderCenter, { flex: 0.8, fontSize: 7 }]}>Fecha</Text>
+                                        <Text style={[styles.tableCellHeader, { flex: 1.2, fontSize: 7 }]}>Responsables</Text>
+                                        <Text style={[styles.tableCellHeaderCenter, { flex: 0.9, fontSize: 7 }]}>Estado</Text>
+                                    </View>
+                                    {kpiOkrListaPdf.map((kpi, i) => (
+                                        <View key={`kpi-${i}`} style={i % 2 === 0 ? styles.tableRow : styles.tableRowAlt}>
+                                            <Text style={[styles.tableCell, { flex: 1.3, fontSize: 7 }]}>{kpi.objetivo}</Text>
+                                            <Text style={[styles.tableCellCenter, { flex: 0.5, fontSize: 7 }]}>{kpi.tipo}</Text>
+                                            <Text style={[styles.tableCell, { flex: 1.5, fontSize: 7 }]}>{kpi.nombre}</Text>
+                                            <Text style={[styles.tableCellCenter, { flex: 0.9, fontSize: 7 }]}>
+                                                {kpi.meta}{kpi.sentido === '<=' ? ' (≤)' : ' (≥)'}
+                                            </Text>
+                                            <Text style={[styles.tableCellCenter, { flex: 0.8, fontSize: 7 }]}>
+                                                {kpi.estado.valor !== null ? kpi.estado.valor : '-'}
+                                            </Text>
+                                            <Text style={[styles.tableCellCenter, { flex: 0.8, fontSize: 7 }]}>
+                                                {kpi.estado.fecha
+                                                    ? new Date(kpi.estado.fecha + 'T00:00:00').toLocaleDateString('es-ES')
+                                                    : '-'}
+                                            </Text>
+                                            <Text style={[styles.tableCell, { flex: 1.2, fontSize: 7 }]}>
+                                                {nombresResponsables(kpi.responsables)}
+                                            </Text>
+                                            <Text style={[styles.tableCellCenter, { flex: 0.9, fontSize: 7 }]}>
+                                                {kpi.estado.label}
+                                            </Text>
+                                        </View>
+                                    ))}
+                                </View>
+                                <Text style={{ fontSize: 7, color: '#666', marginTop: 3 }}>
+                                    El estado se calcula con la última medición registrada hasta la fecha del informe.
+                                </Text>
+                            </>
+                        )}
+                    </View>
+                )}
+
                 <View style={styles.section}>
                     <Text style={styles.sectionTitle}>Lecciones Aprendidas (hasta la fecha del informe)</Text>
                     {leccionesLista.length > 0 ? (

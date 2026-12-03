@@ -56,6 +56,7 @@ const Chat = require('./routes/chat');
 const MadurezDireccionProyectos = require('./routes/madurez-direccion-proyectos');
 const AuthGoogle = require('./routes/auth-google');
 const Timesheet = require('./routes/timesheet');
+const Notificacion = require('./routes/notificacion');
 
 app.use('/api', TipoTelefonoRouter);
 app.use('/api', TipoDireccionRouter);
@@ -91,10 +92,35 @@ app.use('/api', Chat);
 app.use('/api', MadurezDireccionProyectos);
 app.use('/api', AuthGoogle);
 app.use('/api', Timesheet);
+app.use('/api', Notificacion);
 
 app.get('/', (req, res) => {
   res.send('Hello from Goru!!!');
 });
+
+// ── Job de notificaciones ─────────────────────────────────────────────────────
+// Revisa cada 5 minutos qué configuraciones vencieron y envía el resumen por correo.
+// Se puede desactivar con NOTIFICACIONES_JOB=false (útil si aún no se ejecutó el SQL).
+const notificacionUtils = require('./utils/notificacion-utils');
+const loggerNotificaciones = require('./logger/logger');
+
+const ejecutarJobNotificaciones = async () => {
+  try {
+    await notificacionUtils.procesarNotificaciones();
+  } catch (error) {
+    loggerNotificaciones.error({
+      message: error.message,
+      source: 'index-goru.js',
+      method: 'ejecutarJobNotificaciones()',
+    });
+  }
+};
+
+if (process.env.NOTIFICACIONES_JOB !== 'false') {
+  setTimeout(ejecutarJobNotificaciones, 30000);
+  const intervaloNotificaciones = setInterval(ejecutarJobNotificaciones, 5 * 60 * 1000);
+  if (intervaloNotificaciones.unref) intervaloNotificaciones.unref();
+}
 
 // eslint-disable-next-line no-console
 // app.listen(apiPort, () => console.log(`Server running on port ${apiPort}`));

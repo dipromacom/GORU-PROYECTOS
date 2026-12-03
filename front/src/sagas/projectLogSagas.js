@@ -12,7 +12,6 @@ function* getProjectLogsSaga(action) {
                 type: types.GET_PROJECT_LOGS_SUCCESS,
                 logs: servidorResponse.data
             });
-            console.log("Saga: Logs enviados al reducer correctamente");
         } else {
             yield put({
                 type: types.GET_PROJECT_LOGS_ERROR,
@@ -20,7 +19,6 @@ function* getProjectLogsSaga(action) {
             });
         }
     } catch (error) {
-        console.error("Saga Error:", error);
         yield put({ type: types.GET_PROJECT_LOGS_ERROR, error: error.message });
     }
 }

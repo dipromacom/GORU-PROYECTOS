@@ -43,24 +43,21 @@ const GoogleDocInputCheckerComponent = ({ link = '', onChange = e => { }, setLin
   }
 
   useEffect(() => {
+    let activo = true;
     if (link) {
       const headRequest = async () => {
         try {
           const response = await fetch(link, { method: 'HEAD' });
-          if (response.ok) {
-            setFileExists(true);
-          } else {
-            setFileExists(false);
-          }
+          if (activo) setFileExists(response.ok);
         } catch (error) {
-          // console.error(error);
-          setFileExists(false);
+          if (activo) setFileExists(false);
         } finally {
-          setLoading(false);
+          if (activo) setLoading(false);
         }
       };
       headRequest();
     }
+    return () => { activo = false; };
   }, [link]);
 
   return (
@@ -76,7 +73,7 @@ const GoogleDocInputCheckerComponent = ({ link = '', onChange = e => { }, setLin
           autoFocus
           autoComplete='off'
           type='text'
-          value={link}
+          value={link || ''}
           onPaste={handlePaste}
           onKeyDown={handleKeyDown}
           disabled={disabled}

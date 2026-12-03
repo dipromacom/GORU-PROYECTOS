@@ -5,7 +5,6 @@ import { Gantt, ViewMode } from "gantt-task-react";
 import "gantt-task-react/dist/index.css";
 import { v4 as uuidv4 } from "uuid";
 
-import InteresadosMultiSelect from "./InteresadosMultiSelect";
 import IntegrantesMultiSelect from "./IntegrantesMultiSelect";
 import ActualizarAvanceModal from "./ActualizarAvanceModal";
 import RegistrarTiempoModal from "../timesheet/RegistrarTiempoModal";
@@ -21,17 +20,15 @@ const GanttChart = ({ projectId, interesados = [], integrantes = [], tasks: rawT
     const safeProjectId = projectId ?? null;
     const [view, setView] = useState(ViewMode.Day);
     // Aseguramos que tasks sea un arreglo
-    const tasks = Array.isArray(rawTasks)
-        ? rawTasks
-        : Array.isArray(rawTasks?.tasks)
-            ? rawTasks.tasks
-            : [];
-
-    console.log(tasks);
+    const tasks = useMemo(() => {
+        if (Array.isArray(rawTasks)) return rawTasks;
+        if (rawTasks && Array.isArray(rawTasks.tasks)) return rawTasks.tasks;
+        return [];
+    }, [rawTasks]);
 
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState("create");
-    const [editingId, setEditingId] = useState(null);
+    const [, setEditingId] = useState(null);
     const [showActualizarAvanceModal, setShowActualizarAvanceModal] = useState(false);
     const [selectedTaskIds, setSelectedTaskIds] = useState([]);
     const [form, setForm] = useState({
@@ -61,7 +58,7 @@ const GanttChart = ({ projectId, interesados = [], integrantes = [], tasks: rawT
         if (ids.length === 0) return null;
         const ops = [];
         ids.forEach((id) => {
-            const found = integrantes.find((x) => String(x.usuario_id || x.id || x.Usuario && x.Usuario.id) === String(id));
+            const found = integrantes.find((x) => String(x.usuario_id || x.id || (x.Usuario && x.Usuario.id)) === String(id));
             if (found) {
                 const u = found.Usuario || found;
                 const p = u.Persona;

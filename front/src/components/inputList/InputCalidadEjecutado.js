@@ -1,6 +1,6 @@
 import React from 'react';
 import { ListGroup, Form, Row, Col, ProgressBar } from 'react-bootstrap';
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect } from 'react';
 
 const InputCalidadEjecutado = ({ calidadMetricas, setCalidadMetricas, editMode, ejecutado, cerrado, onSummaryChange = () => { } }) => {
 

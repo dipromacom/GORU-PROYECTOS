@@ -1,7 +1,6 @@
 import React, { useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { connect } from "react-redux";
-import { onError } from "../libs/errorLib";
 import { selectors as batchSelectors, actions as batchActions } from "../reducers/batch";
 import { selectors as sessionSelectors } from "../reducers/session";
 import { Page, Text, View, Image, Document, StyleSheet, PDFViewer } from "@react-pdf/renderer";
@@ -190,7 +189,7 @@ function PrintBatch({ dispatch, details, evaluacionList, usuario }) {
     }
 
     getBatchDetails();
-  }, [usuario, id])
+  }, [usuario, id, dispatch])
 
   return (
     <div className="page-container">
@@ -200,7 +199,7 @@ function PrintBatch({ dispatch, details, evaluacionList, usuario }) {
 
         <br />
         {
-          (evaluacionList != undefined && evaluacionList.length) &&
+          (evaluacionList !== undefined && evaluacionList !== null && evaluacionList.length) &&
           <PDFViewer width="1000" height="600" >
             <MyDocument />
           </PDFViewer>

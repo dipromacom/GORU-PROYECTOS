@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { actions, selectors } from "../../reducers/whiteboard";
 import { useParams } from "react-router-dom";
@@ -36,7 +36,6 @@ const Whiteboard = ({cerrado}) => {
     const dispatch = useDispatch();
     const { id: projectId } = useParams(); // o props.projectId si lo pasas como prop
     const whiteboard = useSelector(selectors.getWhiteboard);
-    const content = useSelector(selectors.getContent);
 
     const [isVisible, setIsVisible] = useState(false);
 
@@ -54,6 +53,35 @@ const Whiteboard = ({cerrado}) => {
 
         return () => observer.disconnect();
     }, []);
+
+    // feedback on clear
+    const showClearFeedback = useCallback(() => {
+        const feedback = document.createElement("div");
+        feedback.className = "wb-clear-feedback";
+        feedback.textContent = "🧹 ¡Pizarra limpiada!";
+        document.body.appendChild(feedback);
+        setTimeout(() => {
+            if (feedback.parentNode) feedback.remove();
+        }, 1600);
+    }, []);
+
+    // clear canvas & remove postits/images
+    const clearCanvas = useCallback(() => {
+        const canvas = canvasRef.current;
+        const ctx = ctxRef.current;
+        if (!canvas || !ctx) return;
+        const dpr = dprRef.current;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
+        ctx.scale(dpr, dpr);
+
+        const wrapper = wrapperRef.current;
+        if (wrapper) {
+            wrapper.querySelectorAll(".postit, .uploaded-image").forEach((el) => el.remove());
+        }
+
+        showClearFeedback();
+    }, [showClearFeedback]);
 
     // === Limpiar y cargar la pizarra del proyecto actual ===
     useEffect(() => {
@@ -74,7 +102,7 @@ const Whiteboard = ({cerrado}) => {
         }, 200);
 
         return () => clearTimeout(timeout);
-    }, [projectId, dispatch, , isVisible]);
+    }, [projectId, dispatch, isVisible, clearCanvas]);
 
 
 
@@ -161,21 +189,12 @@ const Whiteboard = ({cerrado}) => {
         return { x, y };
     };
 
-    const screenToCanvas = (screenX, screenY) => {
-        const rect = canvasRef.current.getBoundingClientRect();
-        return {
-            x: (screenX - rect.left) / zoomRef.current - panRef.current.x,
-            y: (screenY - rect.top) / zoomRef.current - panRef.current.y,
-        };
-    };
-
     // Save imageData before previewing shapes
     const saveCanvasSnapshot = () => {
         const canvas = canvasRef.current;
         const ctx = ctxRef.current;
         if (!canvas || !ctx) return;
         try {
-            const dpr = dprRef.current;
             // get image data in device pixels
             const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
             savedImageRef.current = imageData;
@@ -330,38 +349,6 @@ const Whiteboard = ({cerrado}) => {
         if (finalize) ctx.closePath();
     };
 
-    // clear canvas & remove postits/images
-    const clearCanvas = () => {
-        const canvas = canvasRef.current;
-        const ctx = ctxRef.current;
-        if (!canvas || !ctx) return;
-        // clear full pixel area (device pixels)
-        const dpr = dprRef.current;
-        ctx.setTransform(1, 0, 0, 1, 0, 0); // reset transform (safe)
-        ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
-        // reapply scale if needed
-        ctx.scale(dpr, dpr);
-
-        // remove postits and uploaded images
-        const wrapper = wrapperRef.current;
-        if (wrapper) {
-            wrapper.querySelectorAll(".postit, .uploaded-image").forEach((el) => el.remove());
-        }
-
-        // small feedback
-        showClearFeedback();
-    };
-
-    // feedback on clear
-    const showClearFeedback = () => {
-        const feedback = document.createElement("div");
-        feedback.className = "wb-clear-feedback";
-        feedback.textContent = "🧹 ¡Pizarra limpiada!";
-        document.body.appendChild(feedback);
-        setTimeout(() => {
-            if (feedback.parentNode) feedback.remove();
-        }, 1600);
-    };
     // feedback on Save
     const showSaveFeedback = () => {
         const feedback = document.createElement("div");
@@ -784,7 +771,7 @@ const Whiteboard = ({cerrado}) => {
         canvas.addEventListener("touchstart", (ev) => {
             const touch = ev.touches[0];
             if (touch) handlePointerDown({ clientX: touch.clientX, clientY: touch.clientY, button: 0 });
-        });
+        }, { passive: true });
         canvas.addEventListener("touchmove", (ev) => {
             ev.preventDefault();
             const touch = ev.touches[0];

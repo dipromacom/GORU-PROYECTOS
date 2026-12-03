@@ -16,11 +16,7 @@ const getResultadoAnalisisImpactoById = async (req, res) => {
         const { id } = req.params;
         const item = await resultadosAnalisiUtils.getResultadosAnalisisImpactoById(id);
 
-        if (!item) {
-            return res.status(404).json({ success: false, message: 'El resultado de Analisis de Impacto no existe' });
-        }
-
-        return res.status(200).json({ success: true, data: item });
+        return res.status(200).json({ success: true, data: item || null });
     } catch (error) {
         return res.status(500).json({ success: false, message: error.message });
     }

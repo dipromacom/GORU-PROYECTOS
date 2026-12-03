@@ -530,12 +530,12 @@ function ProyectoNew({ dispatch, isLoading, usuario, tipoProyectoList }) {
 
     const getPlazoPeriodoTitle = () => {
         const title = values.filter( val => val.clave === plazoPeriodo)[0]?.valor
-        return title;
+        return title || 'Seleccionar periodo';
     }
 
     const getDesviacionPeriodoTitle = () => {
         const title = values.filter( val => val.clave === maxDesviacionPeriodo)[0]?.valor
-        return title;
+        return title || 'Seleccionar periodo';
     }
 
     return (
@@ -652,7 +652,7 @@ function ProyectoNew({ dispatch, isLoading, usuario, tipoProyectoList }) {
                                     >
                                         <option value="">Elija el tipo de {esActividad ? "Proyecto Personal" : esPrograma ? "Programa" : "Proyecto Equipo"}...</option>
                                         {tipoProyectoList.map(tipo => (
-                                            <option value={tipo.id}>{tipo.nombre}</option>
+                                            <option key={tipo.id} value={tipo.id}>{tipo.nombre}</option>
                                         ))}
                                     </Form.Control>
                                 </Form.Group>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import "../css/Commons.css";
 import "./Nosotros.css";
 import { connect } from "react-redux";

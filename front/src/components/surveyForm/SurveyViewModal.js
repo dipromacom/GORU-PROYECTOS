@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, Button, Table, Badge } from 'react-bootstrap';
+import { Modal, Button, Table } from 'react-bootstrap';
 
 const SurveyViewModal = ({ show, onHide, encuesta }) => {
     if (!encuesta) return null;
@@ -16,12 +16,6 @@ const SurveyViewModal = ({ show, onHide, encuesta }) => {
         { key: 'experiencia_director', label: '9. Experiencia del Director de Proyecto' },
         { key: 'satisfaccion_general', label: '10. Satisfacción General' }
     ];
-
-    const getRatingColor = (value) => {
-        if (value >= 4) return 'success';
-        if (value >= 2) return 'warning';
-        return 'danger';
-    };
 
     return (
         <Modal show={show} onHide={onHide} size="lg" centered>

@@ -11,7 +11,6 @@ export default function BurndownChart({ sprint, stories }) {
     const totalDays = Math.max(1, Math.round((end - start) / 86400000) + 1);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const dayIndex = Math.max(0, Math.min(totalDays - 1, Math.round((today - start) / 86400000)));
 
     const totalPoints = (stories || []).reduce((a, s) => a + (Number(s.story_points) || 0), 0);
 

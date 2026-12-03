@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { connect } from 'react-redux';
-import { Button, ButtonGroup, Spinner, Alert, Badge, Modal } from 'react-bootstrap';
+import { Button, ButtonGroup, Spinner, Alert, Modal } from 'react-bootstrap';
 import moment from 'moment';
 import 'moment/locale/es';
 import { actions as timesheetActions, selectors as timesheetSelectors } from '../reducers/timesheet';
@@ -502,7 +502,7 @@ function Timesheet({ user, tasks, entries, loading, saving, submitting, alertMes
                                     min="0"
                                     max="24"
                                     step="0.5"
-                                    disabled={isSubmitted || isCompleted && !horasVal}
+                                    disabled={isSubmitted || (isCompleted && !horasVal)}
                                     value={horasVal}
                                     placeholder="-"
                                     onChange={(e) => handleHoursChange(task.id, dStr, projectId, e.target.value)}

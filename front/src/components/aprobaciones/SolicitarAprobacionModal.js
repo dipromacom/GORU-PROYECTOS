@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Modal, Button, Form, Row, Col, Badge, Alert, Spinner } from 'react-bootstrap';
+import { Modal, Button, Form, Badge, Alert, Spinner } from 'react-bootstrap';
 import { useDispatch, useSelector } from 'react-redux';
 import { actions as aprobacionActions, selectors as aprobacionSelectors } from '../../reducers/aprobaciones';
 import { getModuloLabel, getSnapshotResumen } from './moduloLabels';

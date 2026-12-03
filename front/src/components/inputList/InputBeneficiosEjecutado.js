@@ -1,13 +1,18 @@
 import React, { useState } from 'react';
-import { Form, Row, Col, ListGroup, Modal, Button } from 'react-bootstrap';
+import { Form, Row, Col, ListGroup, Modal, Button, Badge } from 'react-bootstrap';
 import moment from 'moment';
+import { calcularEstadoKpi, fechaHoy } from '../../libs/kpiOkr';
 
 const InputBeneficiosEjecutado = ({ beneficiosList, setBeneficiosList, editMode, interesados = [] }) => {
     const [showModal, setShowModal] = useState(false);
-    const [tempDate, setTempDate] = useState(new Date().toISOString().split('T')[0]);
+    const [tempDate, setTempDate] = useState(fechaHoy());
     const [activeSelection, setActiveSelection] = useState(null);
+    const [medicionActiva, setMedicionActiva] = useState(null);
+    const [valorMedicion, setValorMedicion] = useState('');
+    const [fechaMedicion, setFechaMedicion] = useState(fechaHoy());
+    const [observacionMedicion, setObservacionMedicion] = useState('');
 
-    const today = new Date().toISOString().split('T')[0];
+    const today = fechaHoy();
 
     const getNombreDueno = (id) =>
         interesados.find(i => String(i.id) === String(id))?.nombre_interesado || null;
@@ -49,6 +54,35 @@ const InputBeneficiosEjecutado = ({ beneficiosList, setBeneficiosList, editMode,
         if (activeSelection) {
             updateBeneficioStatus(activeSelection.objIndex, activeSelection.benIndex, true, tempDate);
         }
+    };
+
+    const abrirMedicion = (key) => {
+        setMedicionActiva(key);
+        setValorMedicion('');
+        setFechaMedicion(today);
+        setObservacionMedicion('');
+    };
+
+    const handleRegistrarMedicion = (objIdx, kpiIdx) => {
+        if (!valorMedicion.trim()) return;
+        setBeneficiosList((beneficiosList || []).map((obj, i) => {
+            if (i !== objIdx) return obj;
+            return {
+                ...obj,
+                kpis: (obj.kpis || []).map((kpi, j) => {
+                    if (j !== kpiIdx) return kpi;
+                    return {
+                        ...kpi,
+                        valores: [...(kpi.valores || []), {
+                            fecha: fechaMedicion || today,
+                            valor: valorMedicion.trim(),
+                            observacion: observacionMedicion.trim(),
+                        }],
+                    };
+                }),
+            };
+        }));
+        setMedicionActiva(null);
     };
 
     return (
@@ -164,6 +198,85 @@ const InputBeneficiosEjecutado = ({ beneficiosList, setBeneficiosList, editMode,
                                                     )}
                                                 </Col>
                                             </Row>
+                                        );
+                                    })}
+                                </div>
+                            )}
+
+                            {(objetivo.kpis || []).length > 0 && (
+                                <div className="ms-3 mt-2">
+                                    <div className="fw-bold border-bottom pb-1 mb-1 text-muted" style={{ fontSize: '0.75rem' }}>
+                                        KPI / OKR — estado al {moment(today + 'T00:00:00').format('DD/MM/YYYY')}
+                                    </div>
+                                    {(objetivo.kpis || []).map((kpi, k) => {
+                                        const estado = calcularEstadoKpi(kpi, today);
+                                        const key = `${i}-${k}`;
+                                        const responsables = (kpi.responsables || [])
+                                            .map(r => r.nombre).filter(Boolean).join(', ');
+                                        return (
+                                            <div key={kpi.id || key} style={{ borderBottom: '1px solid #f0f0f0' }}>
+                                                <Row className="align-items-center py-2 px-1">
+                                                    <Col xs={2}>
+                                                        <Badge variant={kpi.tipo === 'OKR' ? 'info' : 'primary'}>{kpi.tipo}</Badge>
+                                                    </Col>
+                                                    <Col xs={3} className="small fw-semibold">{kpi.nombre}</Col>
+                                                    <Col xs={2} className="small text-muted">Meta: {kpi.meta || '-'}</Col>
+                                                    <Col xs={2} className="small">
+                                                        {estado.valor !== null
+                                                            ? <span className="fw-semibold">{estado.valor}</span>
+                                                            : <span className="text-muted fst-italic">—</span>}
+                                                        {estado.fecha && (
+                                                            <small className="text-muted d-block">
+                                                                {moment(estado.fecha + 'T00:00:00').format('DD/MM/YYYY')}
+                                                            </small>
+                                                        )}
+                                                    </Col>
+                                                    <Col xs={2}>
+                                                        <Badge variant={estado.variant}>{estado.label}</Badge>
+                                                        {responsables && (
+                                                            <small className="text-muted d-block">{responsables}</small>
+                                                        )}
+                                                    </Col>
+                                                    <Col xs={1} className="text-end">
+                                                        {editMode && (
+                                                            <Button variant="outline-primary" size="sm"
+                                                                onClick={() => abrirMedicion(key)}
+                                                                title="Registrar una nueva medición">
+                                                                <i className="bi bi-plus-lg" />
+                                                            </Button>
+                                                        )}
+                                                    </Col>
+                                                </Row>
+                                                {medicionActiva === key && (
+                                                    <Row className="g-2 align-items-end px-1 pb-2">
+                                                        <Col xs={3}>
+                                                            <Form.Control size="sm" type="date" max={today}
+                                                                value={fechaMedicion}
+                                                                onChange={e => setFechaMedicion(e.target.value)}
+                                                                title="Fecha de la medición" />
+                                                        </Col>
+                                                        <Col xs={3}>
+                                                            <Form.Control size="sm" type="text"
+                                                                placeholder="Nuevo valor"
+                                                                value={valorMedicion}
+                                                                onChange={e => setValorMedicion(e.target.value)} />
+                                                        </Col>
+                                                        <Col xs={4}>
+                                                            <Form.Control size="sm" type="text"
+                                                                placeholder="Observación (opcional)"
+                                                                value={observacionMedicion}
+                                                                onChange={e => setObservacionMedicion(e.target.value)} />
+                                                        </Col>
+                                                        <Col xs={2} className="d-flex gap-1">
+                                                            <Button variant="success" size="sm"
+                                                                disabled={!valorMedicion.trim()}
+                                                                onClick={() => handleRegistrarMedicion(i, k)}>Guardar</Button>
+                                                            <Button variant="outline-secondary" size="sm"
+                                                                onClick={() => setMedicionActiva(null)}>X</Button>
+                                                        </Col>
+                                                    </Row>
+                                                )}
+                                            </div>
                                         );
                                     })}
                                 </div>

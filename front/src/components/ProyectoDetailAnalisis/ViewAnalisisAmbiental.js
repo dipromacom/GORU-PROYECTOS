@@ -1,21 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { Table, Form, Alert, Row, Col, Card, Modal, Button, InputGroup } from 'react-bootstrap';
-import AnalisisAmbiental from './AnalisisImpacto';
-import { useParams } from 'react-router-dom';
-import { useSelector, useDispatch } from 'react-redux';
-import { actions, selectors } from '../../reducers/project';
+import { useDispatch } from 'react-redux';
+import { actions } from '../../reducers/project';
 import { toast } from "react-toastify";
 import './analisisImpacto.css';
 
 export const ViewAnalisisAmbiental = ({ analysisData, respuestaAnalisisAmbiental, projectID, cerrado }) => {
     const dispatch = useDispatch();
-    const { id } = useParams(); 
     const [totalSum, setTotalSum] = useState(0);
     const [showModal, setShowModal] = useState(false);
-    const [modalMessage, setModalMessage] = useState('');
-    const [showLink, setShowLink] = useState(false);
+    const [modalMessage] = useState('');
+    const [showLink] = useState(false);
     const [documentLink, setDocumentLink] = useState("");
-    const [isLinkSaved, setIsLinkSaved] = useState(false);
+    const [, setIsLinkSaved] = useState(false);
     // console.log({projectID});
 
     useEffect(() => {
@@ -153,6 +150,7 @@ export const ViewAnalisisAmbiental = ({ analysisData, respuestaAnalisisAmbiental
                                         }}
                                         href={respuestaAnalisisAmbiental.link}
                                         target="_blank"
+                                        rel="noopener noreferrer"
                                     >
                                         Acceder
                                     </Button>

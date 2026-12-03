@@ -4,8 +4,7 @@ import "./SortTable.css";
 
 function SortTable({ columns, data, rowProps=()=>({}) }) {
   const {
-    getTableProps,
-    getTableBodyProps,
+      getTableBodyProps,
     headerGroups,
     rows,
     prepareRow,

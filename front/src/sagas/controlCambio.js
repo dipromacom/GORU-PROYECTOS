@@ -49,9 +49,11 @@ function* getDashboardSaga(action) {
     }
 }
 
-export default [
+const controlCambioSagas = [
     takeLatest(types.GET_SOLICITUDES_REQUEST, getSolicitudesSaga),
     takeLatest(types.SAVE_SOLICITUD_REQUEST, saveSolicitudSaga),
     takeLatest(types.UPDATE_STATUS_REQUEST, updateStatusSaga),
     takeLatest(types.GET_DASHBOARD_REQUEST, getDashboardSaga),
 ];
+
+export default controlCambioSagas;

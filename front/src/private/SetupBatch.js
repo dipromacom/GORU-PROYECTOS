@@ -1,6 +1,5 @@
-import React, { useEffect, useMemo, useCallback, useState } from "react";
+import React, { useEffect, useMemo, useCallback, useRef, useState } from "react";
 import { connect } from "react-redux";
-import Form from "react-bootstrap/Form";
 import Alert from "react-bootstrap/Alert";
 import { onError } from "../libs/errorLib";
 import { selectors as sessionSelectors } from "../reducers/session";
@@ -15,7 +14,7 @@ import { LinkTable, SubRowAsync } from "../components/linkTable/LinkTable";
 
 function SetupBatch({ dispatch, isLoading, usuario, opcionList, isCustom, batchSelectorIsLoading, message }) {
   const [showAlert, setShowAlert] = useState(false);
-  const [firstLoad, setFirstLoad] = useState(true);
+  const firstLoadRef = useRef(true);
 
   const tipoEvaluacionId = "1";
 
@@ -92,18 +91,18 @@ function SetupBatch({ dispatch, isLoading, usuario, opcionList, isCustom, batchS
           : <></>
         )
       }
-    ], [isCustom]
+    ], [isCustom, dispatch]
   );
 
   const data = useMemo(
     () => {
       return opcionList.map((criterio) => {
-        if (isCustom == true) {
+        if (isCustom === true) {
           const key = "C" + criterio.id;
           const hasDefault = criterio.OpcionCustom.filter(opcion => {
-            return opcion.id == key;
+            return String(opcion.id) === String(key);
           });
-          if (hasDefault.length == 0) {
+          if (hasDefault.length === 0) {
             const defaultItem = { id: key, criterio: "Agregar opción" };
             criterio.OpcionCustom.push(defaultItem);
           }
@@ -127,16 +126,16 @@ function SetupBatch({ dispatch, isLoading, usuario, opcionList, isCustom, batchS
     }
 
     onLoad();
-  }, [isCustom]);
+  }, [isCustom, dispatch, usuario]);
 
   useEffect(() => {
     function validateBatch() {
       if (isLoading) { setShowAlert(false); }
       else {
-        if (message !== undefined && message !== null && !firstLoad) {
+        if (message !== undefined && message !== null && !firstLoadRef.current) {
           setShowAlert(true);
         }
-        setFirstLoad(false);
+        firstLoadRef.current = false;
       }
     }
 
@@ -150,7 +149,7 @@ function SetupBatch({ dispatch, isLoading, usuario, opcionList, isCustom, batchS
         rowProps={rowProps}
         visibleColumns={visibleColumns}
       />
-    ), [isCustom]
+    ), []
   );
 
   function handleEditCriterios() {

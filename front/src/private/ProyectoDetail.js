@@ -86,6 +86,7 @@ import ProgramaProyectos, { AgregarProyectoProgramaBoton } from "../components/p
 import AlcanceProgramaConsolidado from "../components/programaProyectos/AlcanceProgramaConsolidado";
 import ResumenProgramaAgregado from "../components/proyectoDetails/ResumenProgramaAgregado";
 import HorasPersonas from "../components/timesheet/HorasPersonas";
+import NotificacionesConfigModal from "../components/notificaciones/NotificacionesConfigModal";
 
 import { actions as programaActions, selectors as programaSelectors } from "../reducers/programa";
 import {
@@ -96,6 +97,7 @@ import {
 } from "../libs/planLicencia";
 import { selectors as rolProyectoSelectors } from "../reducers/rolProyecto";
 import { proyectoPuede, P as PermProy } from "../libs/proyectoPermiso";
+import { TIPOS_TODO } from "../libs/tipoTodo";
 import GoruQueHacemosHoyPanel from "../components/goruAssistant/GoruQueHacemosHoyPanel";
 
 
@@ -105,6 +107,9 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
     const [activeKey, setActiveKey] = useState('general');
     // const [interesado, setInteresado] = useState([]);
     const [taskFilter, setTaskFilter] = useState("");
+    const [taskTipoFilter, setTaskTipoFilter] = useState("");
+    const [taskInteresadoFilter, setTaskInteresadoFilter] = useState("");
+    const [taskPrioridadFilter, setTaskPrioridadFilter] = useState("");
     const esActividad = projectDetail?.modo === "A";
     const esPrograma = projectDetail?.modo === "PR";
     const esProyecto = projectDetail?.modo === "P";
@@ -124,6 +129,7 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
     const [editMode, setEditMode] = useState(false);
     const [showSolicitarAprobacionModal, setShowSolicitarAprobacionModal] = useState(false);
     const [aprobacionModuloActual, setAprobacionModuloActual] = useState('CONSTITUCION');
+    const [showConfigNotificacionesModal, setShowConfigNotificacionesModal] = useState(false);
 
     // Punto 15: configuración global de IA (habilitada/deshabilitada + popup configurable).
     const [iaConfig, setIaConfig] = useState({ ia_habilitada: true, popup_nombre: '', popup_url: '' });
@@ -289,23 +295,23 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
             const nombrePatrocinador = `${projectDetail?.Patrocinador?.Persona?.nombre} ${projectDetail?.Patrocinador?.Persona?.apellido}`
             setPatrocinadorProyecto(nombrePatrocinador);
         }
-        setDepartamento(projectDetail?.Departamento?.nombre)
-        setInformacionBreve(projectDetail?.informacion)
-        setPendienteAsignacion(projectDetail?.pendiente_asignacion)
+        setDepartamento(projectDetail?.Departamento?.nombre ?? '')
+        setInformacionBreve(projectDetail?.informacion ?? '')
+        setPendienteAsignacion(!!projectDetail?.pendiente_asignacion)
         setDocumentacionAdjunta(projectDetail?.documentacion_adjunta)
         setContrato(projectDetail?.contrato)
         setCasoNegocio(projectDetail?.caso_negocio)
         setEnunciadoTrabajo(projectDetail?.enunciado)
-        setPortafolio(projectDetail?.portafolio)
-        setPrograma(projectDetail?.programa)
+        setPortafolio(projectDetail?.portafolio ?? null)
+        setPrograma(projectDetail?.programa ?? '')
         setProgramaId(projectDetail?.programa_id ?? null);
-        setJustificacion(projectDetail?.justificacion)
-        setDescripcion(projectDetail?.descripcion)
-        setAnalisisViabilidad(projectDetail?.analisis_viabilidad)
-        setObjetivoDescripcion(projectDetail?.objetivo_desc)
-        setObjetivoCosto(projectDetail?.objetivo_costo)
-        setObjetivoPlazo(projectDetail?.objetivo_plazo)
-        setObjetivoDesempeno(projectDetail?.objetivo_desempeno)
+        setJustificacion(projectDetail?.justificacion ?? '')
+        setDescripcion(projectDetail?.descripcion ?? '')
+        setAnalisisViabilidad(projectDetail?.analisis_viabilidad ?? '')
+        setObjetivoDescripcion(projectDetail?.objetivo_desc ?? '')
+        setObjetivoCosto(projectDetail?.objetivo_costo ?? '')
+        setObjetivoPlazo(projectDetail?.objetivo_plazo ?? '')
+        setObjetivoDesempeno(projectDetail?.objetivo_desempeno ?? '')
         setAlcanceEntregables(projectDetail?.alcance_entregables)
         setTiempoDuracion(projectDetail?.tiempo_duracion)
         setTiempoFechasCriticas(projectDetail?.tiempo_fechas_criticas)
@@ -316,19 +322,19 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
         setCostoReservaGestionReal(projectDetail?.costo_reserva_gestion_real)
         setCalidadMetricas(projectDetail?.calidad_metricas)
         setRiesgos(projectDetail?.riesgos)
-        setRecursosRequeridos(projectDetail?.recursos_requeridos)
-        setSupuestos(projectDetail?.supuestos)
-        setRestricciones(projectDetail?.restricciones)
-        setMaxDesvioPresupuesto(projectDetail?.max_desvio_presupuesto)
-        setMaxDesvioTiempo(projectDetail?.max_desvio_tiempo)
-        setAutorizadoFirmasExternas(projectDetail?.dir_autorizado_firmas)
-        setTareasFunciones(projectDetail?.dir_tareas_funciones)
-        setTiposInformes(projectDetail?.tipos_informes)
-        setIncentivo(projectDetail?.incentivo)
-        setAutoridadControlCambios(projectDetail?.autidad_control_cambios)
-        setPlazoPeriodo(projectDetail?.plazo_periodo)
-        setMaxDesviacionPeriodo(projectDetail?.max_desviacion_periodo)
-        setTipoProyecto(projectDetail?.tipo_proyecto)
+        setRecursosRequeridos(projectDetail?.recursos_requeridos ?? '')
+        setSupuestos(projectDetail?.supuestos ?? '')
+        setRestricciones(projectDetail?.restricciones ?? '')
+        setMaxDesvioPresupuesto(projectDetail?.max_desvio_presupuesto ?? '')
+        setMaxDesvioTiempo(projectDetail?.max_desvio_tiempo ?? '')
+        setAutorizadoFirmasExternas(!!projectDetail?.dir_autorizado_firmas)
+        setTareasFunciones(projectDetail?.dir_tareas_funciones ?? '')
+        setTiposInformes(projectDetail?.tipos_informes ?? null)
+        setIncentivo(projectDetail?.incentivo ?? '')
+        setAutoridadControlCambios(!!projectDetail?.autidad_control_cambios)
+        setPlazoPeriodo(projectDetail?.plazo_periodo ?? '')
+        setMaxDesviacionPeriodo(projectDetail?.max_desviacion_periodo ?? '')
+        setTipoProyecto(projectDetail?.tipo_proyecto ?? '')
         setLeccionesAprendidas(projectDetail?.lecciones_aprendidas)
         setBeneficios(projectDetail?.beneficios)
     }
@@ -494,7 +500,7 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
         if (numericId) {
             dispatch(surveyActions.getAllSurveys(numericId));
             dispatch(aprobacionActions.getBloqueo(numericId, 'CONSTITUCION'));
-            dispatch(aprobacionActions.getSolicitudes(numericId));
+            // Las solicitudes las carga AprobacionesList (evita un fetch duplicado).
         }
     }, [numericId, dispatch]);
 
@@ -905,7 +911,13 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
     const handleChangeTab = (key) => {
         setActiveKey(key)
         if (key === 'to-do') {
-            dispatch(projectActions.getTasksById({ idProject: routeParams.id, done: false }))
+            dispatch(projectActions.getTasksById({
+                idProject: routeParams.id,
+                done: false,
+                tipo: taskTipoFilter,
+                interesadoId: taskInteresadoFilter,
+                prioridad: taskPrioridadFilter
+            }))
         }
         if (key === 'project-management') {
             dispatch(kanbanActions.fetch({ projectId: routeParams.id }))
@@ -928,14 +940,46 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
         }
     }, [esProyectoEquipoAgil, esProyectoPredictivo, activeKey]);
 
+    const cargarTareas = (overrides = {}) => {
+        if (!routeParams.id) return;
+        const done = overrides.done !== undefined ? overrides.done : taskFilter;
+        const tipo = overrides.tipo !== undefined ? overrides.tipo : taskTipoFilter;
+        const interesadoId = overrides.interesadoId !== undefined ? overrides.interesadoId : taskInteresadoFilter;
+        const prioridad = overrides.prioridad !== undefined ? overrides.prioridad : taskPrioridadFilter;
+        dispatch(projectActions.getTasksById({
+            idProject: routeParams.id,
+            done,
+            tipo,
+            interesadoId,
+            prioridad
+        }));
+    };
+
     const handleFilterChange = (e) => {
         const value = e.target.value;
         setTaskFilter(value);
-
         // recargar tareas con el filtro nuevo (si ya estamos en la pestaña TO DO)
         if (activeKey === "to-do") {
-            dispatch(projectActions.getTasksById({ idProject: routeParams.id, done: value }));
+            cargarTareas({ done: value });
         }
+    };
+
+    const handleTipoFilterChange = (e) => {
+        const value = e.target.value;
+        setTaskTipoFilter(value);
+        if (activeKey === "to-do") cargarTareas({ tipo: value });
+    };
+
+    const handleInteresadoFilterChange = (e) => {
+        const value = e.target.value;
+        setTaskInteresadoFilter(value);
+        if (activeKey === "to-do") cargarTareas({ interesadoId: value });
+    };
+
+    const handlePrioridadFilterChange = (e) => {
+        const value = e.target.value;
+        setTaskPrioridadFilter(value);
+        if (activeKey === "to-do") cargarTareas({ prioridad: value });
     };
 
     const isTodoOrKanban = () => (activeKey === 'to-do' || activeKey === 'project-management' || activeKey === 'Analisis-ambiental' || activeKey === 'gantt' || activeKey === 'pizarra' || activeKey === 'scrum' || activeKey === 'documentacion')
@@ -988,7 +1032,13 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
             dispatch(rolProyectoActions.getUsuariosProyectoRequest(routeParams.id));
         }
         if (activeKey === 'to-do') {
-            dispatch(projectActions.getTasksById({ idProject: routeParams.id, done: taskFilter }));
+            dispatch(projectActions.getTasksById({
+                idProject: routeParams.id,
+                done: taskFilter,
+                tipo: taskTipoFilter,
+                interesadoId: taskInteresadoFilter,
+                prioridad: taskPrioridadFilter
+            }));
         }
         if (activeKey === 'project-management') {
             dispatch(kanbanActions.fetch({ projectId: routeParams.id }));
@@ -997,12 +1047,12 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
 
     const getPlazoPeriodoTitle = () => {
         const title = values.filter(val => val.clave === plazoPeriodo)[0]?.valor
-        return title;
+        return title || 'Seleccionar periodo';
     }
 
     const getDesviacionPeriodoTitle = () => {
         const title = values.filter(val => val.clave === maxDesviacionPeriodo)[0]?.valor
-        return title;
+        return title || 'Seleccionar periodo';
     }
 
     const [resumenEjecucion, setResumenEjecucion] = useState({
@@ -1248,6 +1298,15 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                             </div>
                                         </>
                                     )}
+                                    {!cerrado && (esProyecto || esPrograma) && puede(PermProy.PROYECTO_CONFIG_GEST) && (
+                                        <>
+                                            <div className="green d-flex align-items-center" style={{ cursor: 'pointer' }} onClick={() => setShowConfigNotificacionesModal(true)} title="Configurar notificaciones del proyecto">
+                                                <i className="bi bi-bell mr-2" />
+                                                <span>Configurar notificaciones</span>
+                                            </div>
+                                        </>
+                                    )}
+
                                     <div className="vertical-separator mx-3" style={{ borderLeft: '1px solid #ccc', height: '20px' }}></div>
                                     <div className="green d-flex align-items-center" style={{ cursor: 'pointer' }} onClick={handleRefresh} title="Refrescar datos del proyecto">
                                         <i className="bi bi-arrow-clockwise mr-2" />
@@ -1421,7 +1480,7 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                             >
                                                 <option value="">Elija el tipo de {esActividad ? "Proyecto Personal" : esPrograma ? "Programa" : "Proyecto Equipo"}...</option>
                                                 {tipoProyectoList.map(tipo => (
-                                                    <option value={tipo.id}>{tipo.nombre}</option>
+                                                    <option key={tipo.id} value={tipo.id}>{tipo.nombre}</option>
                                                 ))}
                                             </Form.Control>
                                         </Form.Group>
@@ -1826,14 +1885,14 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                                                                 <td>{sol.nombre_solicitante}</td>
                                                                                 <td>{moment(sol.fecha_solicitud).format('DD/MM/YYYY')}</td>
                                                                                 <td>
-                                                                                    <label bg={sol.impacto_proyecto === 'Alto' ? 'danger' : sol.impacto_proyecto === 'Mediano' ? 'warning' : 'info'}>
+                                                                                    <Badge variant={sol.impacto_proyecto === 'Alto' ? 'danger' : sol.impacto_proyecto === 'Mediano' ? 'warning' : 'info'}>
                                                                                         {sol.impacto_proyecto || 'N/A'}
-                                                                                    </label>
+                                                                                    </Badge>
                                                                                 </td>
                                                                                 <td>
-                                                                                    <label pill bg={sol.estado === 'Aprobado' ? 'success' : sol.estado === 'No Aprobado' ? 'danger' : 'primary'}>
+                                                                                    <Badge pill variant={sol.estado === 'Aprobado' ? 'success' : sol.estado === 'No Aprobado' ? 'danger' : 'primary'}>
                                                                                         {sol.estado}
-                                                                                    </label>
+                                                                                    </Badge>
                                                                                 </td>
                                                                                 <td className="text-center">
                                                                                     <div className="d-flex gap-2 justify-content-center">
@@ -2137,7 +2196,7 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                     )}
 
                                     <Form.Group>
-                                        <Form.Check inline label="Pendiente Asignacion" checked={pendienteAsignacion} value={pendienteAsignacion} onChange={e => setPendienteAsignacion(e.target.checked)} disabled={!editMode || bloqueosPorModulo?.['CONSTITUCION']?.bloqueado} />
+                                        <Form.Check inline label="Pendiente Asignacion" checked={pendienteAsignacion} onChange={e => setPendienteAsignacion(e.target.checked)} disabled={!editMode || bloqueosPorModulo?.['CONSTITUCION']?.bloqueado} />
                                     </Form.Group>
                                     <Row>
                                         <Col>
@@ -2485,7 +2544,7 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                                                 }}
                                                             >
                                                                 {values.map(val => (
-                                                                    <Dropdown.Item eventKey={val.clave}>{val.valor}</Dropdown.Item>
+                                                                    <Dropdown.Item key={val.clave} eventKey={val.clave}>{val.valor}</Dropdown.Item>
                                                                 ))}
                                                             </DropdownButton>
                                                         </InputGroup>
@@ -2494,11 +2553,11 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                                 <Col style={{ flexDirection: 'column' }} className="d-flex align-items-start justify-content-center">
                                                     <Form.Group controlId="autorizadoFirmasExternas">
                                                         <Form.Check disabled={!editMode} inline type="checkbox" label="Autorizado para firmas externos al proyecto"
-                                                            value={autorizadoFirmasExternas} onChange={e => setAutorizadoFirmasExternas(e.target.checked)} checked={autorizadoFirmasExternas}></Form.Check>
+                                                            onChange={e => setAutorizadoFirmasExternas(e.target.checked)} checked={autorizadoFirmasExternas}></Form.Check>
                                                     </Form.Group>
                                                     <Form.Group controlId="objetivoDesempeno">
                                                         <Form.Check disabled={!editMode} inline type="checkbox" label="Autoridad Control de Cambios"
-                                                            value={autoridadControlCambios} onChange={e => setAutoridadControlCambios(e.target.checked)} checked={autoridadControlCambios}></Form.Check>
+                                                            onChange={e => setAutoridadControlCambios(e.target.checked)} checked={autoridadControlCambios}></Form.Check>
                                                     </Form.Group>
                                                 </Col>
                                             </Row>
@@ -2621,20 +2680,57 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                                 Gestión de tareas
                                             </h4>
                                         </div>
-                                        {/* 🔽 Combobox filtro antes del TodoList */}
-                                        <div style={{ marginBottom: "20px" }}>
-                                            <strong>Filtrar Tareas</strong>{" "}
-                                            <select value={taskFilter} onChange={handleFilterChange} class="dropdown-toggle btn btn-outline-primary">
+                                        {/* 🔽 Combobox filtros antes del TodoList */}
+                                        <div className="d-flex flex-wrap align-items-center mb-4" style={{ gap: '10px' }}>
+                                            <strong>Filtrar Tareas</strong>
+                                            <select value={taskFilter} onChange={handleFilterChange} className="dropdown-toggle btn btn-outline-primary" title="Estado">
                                                 <option value="false">Abiertas</option>
                                                 <option value="true">Cerradas</option>
                                                 <option value="null">Todas</option>
                                             </select>
+                                            <select value={taskTipoFilter} onChange={handleTipoFilterChange} className="dropdown-toggle btn btn-outline-primary" title="Tipo">
+                                                <option value="">Todos los tipos</option>
+                                                {TIPOS_TODO.map((item) => (
+                                                    <option key={item.value} value={item.value}>{item.label}</option>
+                                                ))}
+                                            </select>
+                                            <select value={taskInteresadoFilter} onChange={handleInteresadoFilterChange} className="dropdown-toggle btn btn-outline-primary" title="Interesado">
+                                                <option value="">Todos los interesados</option>
+                                                {(interesado || []).map((item) => (
+                                                    <option key={item.id} value={item.id}>{item.nombre_interesado}</option>
+                                                ))}
+                                            </select>
+                                            <select value={taskPrioridadFilter} onChange={handlePrioridadFilterChange} className="dropdown-toggle btn btn-outline-primary" title="Prioridad">
+                                                <option value="">Todas las prioridades</option>
+                                                <option value="L">Baja</option>
+                                                <option value="M">Media</option>
+                                                <option value="H">Alta</option>
+                                            </select>
                                         </div>
-                                        <TodoList setTaskFilter={setTaskFilter} toDo={todo} persona={persona} usuario={usuario} addTaskCallback={task => addTaskHandler(task)} interesado={interesado} markAsDoneCallback={(id, closeDate, observacion) => doneTask(id, closeDate, observacion)} updateHorasEstimadasCallback={(idTask, horasEstimadas) => dispatch(projectActions.updateToDoTaskEstimate(idTask, horasEstimadas))} cerrado={cerrado} ejecutado={ejecutado} onPerformanceChange={setDesempenoValue} proyectoId={numericId}></TodoList>
+                                        <TodoList
+                                            setTaskFilter={setTaskFilter}
+                                            toDo={todo}
+                                            persona={persona}
+                                            usuario={usuario}
+                                            addTaskCallback={task => addTaskHandler(task)}
+                                            interesado={interesado}
+                                            markAsDoneCallback={(id, closeDate, observacion) => doneTask(id, closeDate, observacion)}
+                                            updateHorasEstimadasCallback={(idTask, horasEstimadas) => dispatch(projectActions.updateToDoTaskEstimate(idTask, horasEstimadas))}
+                                            updateTipoCallback={(idTask, tipo) => dispatch(projectActions.updateToDoTaskTipo(idTask, tipo, {
+                                                done: taskFilter,
+                                                tipo: taskTipoFilter,
+                                                interesadoId: taskInteresadoFilter,
+                                                prioridad: taskPrioridadFilter
+                                            }))}
+                                            cerrado={cerrado}
+                                            ejecutado={ejecutado}
+                                            onPerformanceChange={setDesempenoValue}
+                                            proyectoId={numericId}
+                                        />
                                     </div>
                                 </Tab.Pane>
                                 <Tab.Pane eventKey="project-management">
-                                    {tipoProyecto && tipoProyecto.toString() === TIPO_PROYECTO_AGIL || tipoProyecto && tipoProyecto.toString() === TIPO_PROYECTO_HIBRIDO
+                                    {(tipoProyecto && tipoProyecto.toString() === TIPO_PROYECTO_AGIL) || (tipoProyecto && tipoProyecto.toString() === TIPO_PROYECTO_HIBRIDO)
                                         ? <Kanban interesados={interesado} cerrado={cerrado} ejecutado={ejecutado} onPerformanceChange={setDesempenoValue} projectId={numericId} usuario={usuario} />
                                         : <p>El tipo de proyecto no es apto para usar el Kanban</p>
                                     }
@@ -2896,7 +2992,7 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                 <Tab.Pane eventKey="gantt">
                                     {esProyectoEquipoAgil ? (
                                         <p>El tipo de proyecto no es apto para usar el Gantt</p>
-                                    ) : tipoProyecto && tipoProyecto.toString() === TIPO_PROYECTO_PREDICTIVO || tipoProyecto && tipoProyecto.toString() === TIPO_PROYECTO_HIBRIDO
+                                    ) : (tipoProyecto && tipoProyecto.toString() === TIPO_PROYECTO_PREDICTIVO) || (tipoProyecto && tipoProyecto.toString() === TIPO_PROYECTO_HIBRIDO)
                                         ? <GanttChart
                                             projectId={projectId}
                                             interesados={interesado}
@@ -2968,6 +3064,13 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                             </Tab.Content>
                         </div>
                     </Tab.Container>
+
+                    {/* Modal Configuración de Notificaciones */}
+                    <NotificacionesConfigModal
+                        show={showConfigNotificacionesModal}
+                        onHide={() => setShowConfigNotificacionesModal(false)}
+                        proyectoId={projectDetail?.id || numericId}
+                    />
 
                     {/* Modal Solicitar Aprobación */}
                     <SolicitarAprobacionModal

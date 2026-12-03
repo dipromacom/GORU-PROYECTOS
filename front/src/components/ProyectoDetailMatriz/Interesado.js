@@ -1,18 +1,16 @@
 import { Button } from 'react-bootstrap';
-import { Modal, Table, Form } from 'react-bootstrap';
+import { Table, Form } from 'react-bootstrap';
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from 'react-redux';
-import { DotLottieReact } from '@lottiefiles/dotlottie-react';
-import { useParams } from 'react-router-dom';
 import TodoItem from '../todoList/TodoItem'
-import { actions, selectors } from "../../reducers/project";
+import { actions } from "../../reducers/project";
 import './Interesado.css';
 
 export const Interesado = ({ props, setToDos, Interesadoid, tareas, toDo, enableCheck = true, markAsDoneCallback, esPrograma, onSaved }) => {
     const dispatch = useDispatch();
     const interesados = useSelector(state => state.project.interesados);
 
-    const [doneTasks, setDoneTasks] = useState([]);
+    const [, setDoneTasks] = useState([]);
     const [undoneTasks, setUndoneTasks] = useState([]);
 
     const [isEditable, setIsEditable] = useState(false);
@@ -153,16 +151,6 @@ export const Interesado = ({ props, setToDos, Interesadoid, tareas, toDo, enable
         setErrorFechas('');
     };
 
-
-    const removeFechaNoDisponibilidad = index => {
-        setFechasNoDisponibilidad(fechasNoDisponibilidad.filter((_, i) => i !== index));
-    };
-
-    const calculateTotalDays = (startDate, endDate) => {
-        const start = new Date(startDate);
-        const end = new Date(endDate);
-        return Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
-    };
 
     const toggleEditMode = () => {
         setIsEditable(!isEditable);

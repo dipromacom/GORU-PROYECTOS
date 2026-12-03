@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { InputGroup, ListGroup, Form, Modal, Button, Row, Col } from 'react-bootstrap';
 import moment from 'moment';
 import "./InputCostToList.css";

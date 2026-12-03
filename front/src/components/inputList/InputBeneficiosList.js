@@ -64,7 +64,7 @@ const InputBeneficiosList = ({
             // 'beneficios' es la key que se añade a resumenDesempeno en ProyectoDetail
             onPerformanceChange('beneficios', performanceIndex);
         }
-    }, [porcentajeCumplido, performanceIndex, ejecutado, cerrado]);
+    }, [porcentajeCumplido, performanceIndex, ejecutado, cerrado, onPerformanceChange, onSummaryChange]);
 
     if (!beneficiosList?.length && !editMode) return null;
 

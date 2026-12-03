@@ -239,7 +239,7 @@ const Kanban = ({ dispatch, tasksByStatus, interesados, cerrado, ejecutado, onPe
           {filteredTasksByStatus.map((status) => {
             const column = status;
             return (
-              <Col key={column.id} clasNamesName="p-2">
+              <Col key={column.id} className="p-2">
                 <Column
                   column={column}
                   createStatus={createStatus}

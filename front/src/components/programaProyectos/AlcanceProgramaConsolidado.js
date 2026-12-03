@@ -129,7 +129,7 @@ function AlcanceProgramaConsolidado({
             onSummaryChange('alcanceDesempeno', resumen.desempeno);
             onPerformanceChange('alcance', resumen.desempeno);
         }
-    }, [resumen.porcentaje, resumen.desempeno, ejecutado, cerrado]);
+    }, [resumen.porcentaje, resumen.desempeno, ejecutado, cerrado, onPerformanceChange, onSummaryChange]);
 
     const proyectosConEntregables = proyectos.filter((p) => p.total > 0);
 

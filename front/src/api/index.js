@@ -1,4 +1,3 @@
-import { v4 as uuidv4 } from "uuid";
 import axios from "axios";
 require("dotenv").config({ path: `.env.${process.env.NODE_ENV}` });
 
@@ -127,9 +126,27 @@ export const getResultadoAnalisisAmbientalByProjectId = (proyectoId) => apiWithT
 export const updateResultadoAnalisisAmbiental = (projectId, payload) => apiWithToken.put(`/resultadoAnalisis/${projectId}`, payload)
 // resultadoAnalisis
 
-export const getTasks = (idProject, page = 1, limit = 10, done) => {
-  const url = `/tarea/todo?projectId=${idProject}&page=${page}&limit=${limit}&done=${done}`
+const buildTaskFiltersQuery = (filters = {}) => {
+  const params = [];
+  if (filters.tipo) params.push(`tipo=${encodeURIComponent(filters.tipo)}`);
+  if (filters.interesadoId) params.push(`interesadoId=${encodeURIComponent(filters.interesadoId)}`);
+  if (filters.prioridad) params.push(`prioridad=${encodeURIComponent(filters.prioridad)}`);
+  if (filters.done !== undefined && filters.done !== null && filters.done !== '') {
+    params.push(`done=${encodeURIComponent(filters.done)}`);
+  }
+  return params.join('&');
+};
+
+export const getTasks = (idProject, page = 1, limit = 10, done, filters = {}) => {
+  const extra = buildTaskFiltersQuery({ ...filters, done });
+  const url = `/tarea/todo?projectId=${idProject}&page=${page}&limit=${limit}` + (extra ? `&${extra}` : '');
   return apiWithToken.get(url)
+}
+
+export const updateTareaTipo = (idTask, tipo, filters = {}) => {
+  const extra = buildTaskFiltersQuery(filters);
+  const url = `/tarea/${idTask}/tipo` + (extra ? `?${extra}` : '');
+  return apiWithToken.put(url, { tipo });
 }
 export const syncKanban = ({ status, tasks, projectId }) => apiWithToken.post(`/proyecto/${projectId}/kanban`, { status, tasks })
 export const fetchKanban = ({ projectId }) => apiWithToken.get(`/proyecto/${projectId}/kanban`)
@@ -554,3 +571,13 @@ export const postSolicitarAprobacion = (proyectoId, payload) =>
   apiWithToken.post(`/proyecto/${proyectoId}/aprobaciones`, payload);
 export const postVotarAprobacion = (solicitudId, payload) =>
   apiWithToken.post(`/proyecto/aprobaciones/${solicitudId}/votar`, payload);
+
+// --- NOTIFICACIONES ---
+export const getNotificaciones = () => apiWithToken.get('/notificaciones');
+export const getNotificacionesNoLeidas = () => apiWithToken.get('/notificaciones/no-leidas');
+export const marcarNotificacionLeida = (id) => apiWithToken.put(`/notificaciones/${id}/leida`, {});
+export const marcarTodasNotificacionesLeidas = () => apiWithToken.put('/notificaciones/leer-todas', {});
+export const getConfigNotificaciones = (proyectoId) => apiWithToken.get(`/notificaciones/config/${proyectoId}`);
+export const guardarConfigNotificaciones = (proyectoId, payload) => apiWithToken.put(`/notificaciones/config/${proyectoId}`, payload);
+export const getCandidatosNotificaciones = (proyectoId) => apiWithToken.get(`/notificaciones/candidatos/${proyectoId}`);
+export const procesarNotificaciones = () => apiWithToken.post('/notificaciones/procesar', {});

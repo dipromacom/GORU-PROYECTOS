@@ -1,4 +1,4 @@
-import { call, put, take, takeLatest } from "redux-saga/effects";
+import { call, put, takeLatest } from "redux-saga/effects";
 import { types } from "../reducers/criterioCustom";
 import { push } from "connected-react-router";
 import { onError } from "../libs/errorLib";

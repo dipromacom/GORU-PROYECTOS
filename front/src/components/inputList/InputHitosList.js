@@ -77,7 +77,7 @@ const InputHitosList = ({
             onSummaryChange('hitosDesempeno', performanceIndex);
             onPerformanceChange('hitos', performanceIndex);
         }
-    }, [porcentajeCompletado, performanceIndex, ejecutado, cerrado]);
+    }, [porcentajeCompletado, performanceIndex, ejecutado, cerrado, onPerformanceChange, onSummaryChange]);
 
     // Sincronizar transformación inicial si es necesario
     useEffect(() => {

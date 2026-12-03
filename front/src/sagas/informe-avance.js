@@ -104,7 +104,7 @@ function* getInformesDashboardSaga(action) {
     }
 }
 
-export default [
+const informeAvanceSagas = [
     takeLatest(types.GET_INFORMES_REQUEST, getInformesSaga),
     takeLatest(types.GET_INFORME_BY_ID_REQUEST, getInformeByIdSaga),
     takeLatest(types.CREATE_INFORME_REQUEST, createInformeSaga),
@@ -112,3 +112,5 @@ export default [
     takeLatest(types.DELETE_INFORME_REQUEST, deleteInformeSaga),
     takeLatest(types.GET_INFORMES_DASHBOARD_REQUEST, getInformesDashboardSaga)
 ];
+
+export default informeAvanceSagas;

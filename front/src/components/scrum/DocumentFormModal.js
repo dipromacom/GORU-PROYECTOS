@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { Modal, Form, Button, Tabs, Tab, ListGroup, Badge, Alert, Spinner } from 'react-bootstrap';
 import * as Api from '../../api';
 import {
-    DOCUMENT_TYPES, DOCUMENT_STATES, DOCUMENT_RELATION_TYPES, emptyDocument, labelFor,
+    DOCUMENT_TYPES, DOCUMENT_STATES, DOCUMENT_RELATION_TYPES, emptyDocument,
 } from './scrumConstants';
 
 const AGILE_DOC_TYPES = ['dor', 'dod', 'planning', 'daily', 'review', 'retro'];

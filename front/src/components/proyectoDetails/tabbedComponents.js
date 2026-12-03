@@ -87,7 +87,7 @@ export const PriorizationDataComponent = ({ batch, isLoading, projectId }) => {
           prioridad: <CirticalBadge valor={evaluacion.peso_total}></CirticalBadge>,
         }
       })
-    }, [batch]);
+    }, [batch, projectId]);
 
   return isLoading ?
     <div className="mh-100 position-relative">

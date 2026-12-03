@@ -10,7 +10,7 @@ import moment from 'moment';
 const AprobacionesList = ({ proyectoId, projectDetail, usuario, isAdmin }) => {
     const dispatch = useDispatch();
     const solicitudes = useSelector(aprobacionSelectors.getSolicitudes);
-    const isLoading = useSelector(aprobacionSelectors.getIsLoading);
+    const solicitudesLoading = useSelector(aprobacionSelectors.getSolicitudesLoading);
 
     const [showVotarModal, setShowVotarModal] = useState(false);
     const [solicitudParaVotar, setSolicitudParaVotar] = useState(null);
@@ -21,23 +21,23 @@ const AprobacionesList = ({ proyectoId, projectDetail, usuario, isAdmin }) => {
     useEffect(() => {
         if (!proyectoId) return;
 
-        const cargar = () => {
-            dispatch(aprobacionActions.getSolicitudes(proyectoId));
+        const cargar = (background = false) => {
+            dispatch(aprobacionActions.getSolicitudes(proyectoId, background));
         };
 
         cargar();
 
-        const interval = setInterval(cargar, 10000);
+        const interval = setInterval(() => cargar(true), 10000);
 
         const onFocus = () => {
             if (document.visibilityState !== 'hidden') {
-                cargar();
+                cargar(true);
             }
         };
 
         const onVisibilityChange = () => {
             if (document.visibilityState === 'visible') {
-                cargar();
+                cargar(true);
             }
         };
 
@@ -63,15 +63,7 @@ const AprobacionesList = ({ proyectoId, projectDetail, usuario, isAdmin }) => {
 
     const onVotoExitoso = () => {
         setShowVotarModal(false);
-        if (proyectoId) {
-            dispatch(aprobacionActions.getSolicitudes(proyectoId));
-            setTimeout(() => {
-                if (proyectoId) dispatch(aprobacionActions.getSolicitudes(proyectoId));
-            }, 500);
-            setTimeout(() => {
-                if (proyectoId) dispatch(aprobacionActions.getSolicitudes(proyectoId));
-            }, 1500);
-        }
+        // La saga ya refresca la lista en background tras el voto.
     };
 
     const getBadgeEstado = (estado) => {
@@ -184,7 +176,7 @@ const AprobacionesList = ({ proyectoId, projectDetail, usuario, isAdmin }) => {
             </Row>
 
             {/* Loading */}
-            {isLoading && (
+            {solicitudesLoading && (
                 <div className="text-center py-5">
                     <Spinner animation="border" variant="primary" />
                     <p className="text-muted mt-2">Cargando flujo de aprobaciones...</p>
@@ -192,7 +184,7 @@ const AprobacionesList = ({ proyectoId, projectDetail, usuario, isAdmin }) => {
             )}
 
             {/* Empty state */}
-            {!isLoading && (!solicitudes || solicitudes.length === 0) && (
+            {!solicitudesLoading && (!solicitudes || solicitudes.length === 0) && (
                 <Card className="text-center py-5 border-0 shadow-sm">
                     <Card.Body>
                         <i className="bi bi-inbox" style={{ fontSize: '2.5rem', color: '#adb5bd', display: 'block', marginBottom: '1rem' }}></i>
@@ -205,8 +197,8 @@ const AprobacionesList = ({ proyectoId, projectDetail, usuario, isAdmin }) => {
             )}
 
             {/* Lista de solicitudes */}
-            {!isLoading && solicitudes && solicitudes.length > 0 && (
-                <div>
+            {!solicitudesLoading && solicitudes && solicitudes.length > 0 && (
+                <div style={{ minHeight: 320 }}>
                     {solicitudes.map(function (sol, index) {
                         const currentUserId = usuario && (usuario.id || usuario.usuario_id);
                         const esFirmante = (sol.Firmantes || []).some(function (f) { return String(f.usuario_id) === String(currentUserId); });

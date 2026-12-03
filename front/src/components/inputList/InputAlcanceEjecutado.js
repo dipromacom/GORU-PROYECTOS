@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { Button, InputGroup, ListGroup, Form, Row, Col, Modal, Badge } from 'react-bootstrap'; // 🔹 Añadido Modal
 import moment from 'moment';
 import "./InputTextList.css";

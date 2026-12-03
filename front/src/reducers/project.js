@@ -1,5 +1,4 @@
 import moment from "moment"
-import { getInteresadosByProjectId } from "../api"
 
 export const types = {
     START_PROJECT_REQUEST: "project/START_PROJECT_REQUEST",
@@ -32,6 +31,9 @@ export const types = {
     UPDATE_TODO_TASK_ESTIMATE_REQUEST: "project/UPDATE_TODO_TASK_ESTIMATE_REQUEST",
     UPDATE_TODO_TASK_ESTIMATE_SUCCESS: "project/UPDATE_TODO_TASK_ESTIMATE_SUCCESS",
     UPDATE_TODO_TASK_ESTIMATE_ERROR: "project/UPDATE_TODO_TASK_ESTIMATE_ERROR",
+    UPDATE_TODO_TASK_TIPO_REQUEST: "project/UPDATE_TODO_TASK_TIPO_REQUEST",
+    UPDATE_TODO_TASK_TIPO_SUCCESS: "project/UPDATE_TODO_TASK_TIPO_SUCCESS",
+    UPDATE_TODO_TASK_TIPO_ERROR: "project/UPDATE_TODO_TASK_TIPO_ERROR",
     // interesados
     CREATE_INTERESADO_REQUEST: "project/CREATE_INTERESADO_REQUEST",
     CREATE_INTERESADO_SUCCESS: "project/CREATE_INTERESADO_SUCCESS",
@@ -176,6 +178,12 @@ export const actions = {
         idTask,
         horasEstimadas
     }),
+    updateToDoTaskTipo: (idTask, tipo, filters = {}) => ({
+        type: types.UPDATE_TODO_TASK_TIPO_REQUEST,
+        idTask,
+        tipo,
+        filters
+    }),
     createInteresadoRequest: (payload) => ({
         type: types.CREATE_INTERESADO_REQUEST,
         payload
@@ -216,9 +224,9 @@ export const actions = {
         projectId,
         payload
     }),
-    getTasksById: ({ idProject, page = 1, limit = 10, done }) => ({
+    getTasksById: ({ idProject, page = 1, limit = 10, done, tipo = '', interesadoId = '', prioridad = '' }) => ({
         type: types.GET_TASKS_BY_ID_REQUEST,
-        idProject, page, limit, done
+        idProject, page, limit, done, tipo, interesadoId, prioridad
     }),
     getTasksDashboard: (usuarioId, modo, done) => ({
         type: types.GET_TASKS_DASHBOARD_REQUEST,
@@ -276,8 +284,6 @@ const projectReducer = (state = defaultState, action = {}) => {
         interesados,
         interesado,
         analisisAmbiental,
-        analysisData,
-        respuestaAnalisisAmbiental,
     } = action
     switch (action.type) {
         case types.START_PROJECT_REQUEST:
@@ -512,6 +518,22 @@ const projectReducer = (state = defaultState, action = {}) => {
                 isLoading: false
             }
         case types.UPDATE_TODO_TASK_ESTIMATE_ERROR:
+            return {
+                ...state,
+                isLoading: false
+            }
+        case types.UPDATE_TODO_TASK_TIPO_REQUEST:
+            return {
+                ...state,
+                isLoading: true
+            }
+        case types.UPDATE_TODO_TASK_TIPO_SUCCESS:
+            return {
+                ...state,
+                todo: todo,
+                isLoading: false
+            }
+        case types.UPDATE_TODO_TASK_TIPO_ERROR:
             return {
                 ...state,
                 isLoading: false

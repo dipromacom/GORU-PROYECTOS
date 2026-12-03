@@ -63,6 +63,8 @@ const models = {
   TimesheetEntry: require('./timesheetEntry')(db, Sequelize),
   SolicitudAprobacion: require('./solicitud-aprobacion')(db, Sequelize),
   AprobacionFirmante: require('./aprobacion-firmante')(db, Sequelize),
+  NotificacionConfig: require('./notificacion-config')(db, Sequelize),
+  Notificacion: require('./notificacion')(db, Sequelize),
 };
 
 Object.keys(models).forEach((modelKey) => {

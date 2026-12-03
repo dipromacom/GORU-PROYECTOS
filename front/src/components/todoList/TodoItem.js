@@ -1,6 +1,7 @@
-import { Card, Form, Modal, Button } from 'react-bootstrap';
+import { Card, Form, Modal, Button, Badge } from 'react-bootstrap';
 import './TodoItem.css';
 import { CriticalBadgeFromText } from '../badge/Badge';
+import { TIPOS_TODO, getTipoTodoLabel } from '../../libs/tipoTodo';
 import { useState, useEffect } from 'react';
 import moment from 'moment';
 import RegistrarTiempoModal from '../timesheet/RegistrarTiempoModal';
@@ -14,10 +15,11 @@ const TodoItem = ({
     , horas_estimadas: horasEstimadasGuardadas
     , horasEstimadas: horasEstimadasLegacy
     , onUpdateHorasEstimadas
+    , tipo
+    , onUpdateTipo
 }) => {
     const [doneItem, setDoneItem] = useState(done);
-    const [hover, setHover] = useState(false);
-    const [showModal, setShowModal] = useState(false);
+      const [showModal, setShowModal] = useState(false);
     const [closeDate, setCloseDate] = useState("");
     const [observacion, setObservacion] = useState("");
     const [showTimeModal, setShowTimeModal] = useState(false);
@@ -117,6 +119,9 @@ const TodoItem = ({
                                     <CriticalBadgeFromText value={prioridad} />
                                 </div>
                                 <div className='flex-fill'>
+                                    <Badge variant="info">{getTipoTodoLabel(tipo)}</Badge>
+                                </div>
+                                <div className='flex-fill'>
                                     {label &&
                                         <div>
                                             <i className='bi bi-tag mr-2' />{label}
@@ -195,6 +200,23 @@ const TodoItem = ({
                                 <strong>Responsable:</strong> sin responsable designado
                             </div>
                         )}
+                        {typeof onUpdateTipo === 'function' && !disableActions ? (
+                            <div className='mt-2 d-flex align-items-center'>
+                                <strong className='mr-2'>Categoría:</strong>
+                                <Form.Control
+                                    as="select"
+                                    size="sm"
+                                    value={tipo || 'GENERAL'}
+                                    onChange={(e) => onUpdateTipo(id, e.target.value)}
+                                    title="Categoría de la tarea"
+                                    style={{ maxWidth: '180px' }}
+                                >
+                                    {TIPOS_TODO.map((item) => (
+                                        <option key={item.value} value={item.value}>{item.label}</option>
+                                    ))}
+                                </Form.Control>
+                            </div>
+                        ) : null}
                         {taskCloseDate && (
                             <div className='flex-fill mt-2'>
                                 <div>

@@ -36,7 +36,7 @@ function EditCriterio({ dispatch, isLoading, criterio }) {
     }
 
     onLoad();
-  },[id]);
+  },[id, dispatch]);
 
   useEffect(() => {
     async function onLoad() {

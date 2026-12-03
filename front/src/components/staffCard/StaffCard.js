@@ -8,7 +8,7 @@ function StaffCard({ name, title, photo }) {
     <div className="card-container">
       <div className="photo-container">
         <div className="photo-border">
-          <img src={`/img/${photo}`} alt="Staff Photo" className="photo"></img>
+          <img src={`/img/${photo}`} alt={name || "Staff"} className="photo"></img>
         </div>
       </div>
       <div className="titulo-container">

@@ -4,7 +4,7 @@ import SubMenu from "../components/submenu/SubMenu";
 import "../css/Commons.css";
 import "./Programas.css";
 
-function Programas({}) {
+function Programas() {
 
   return (
     <div className="page-menu-container">

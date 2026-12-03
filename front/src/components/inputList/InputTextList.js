@@ -20,7 +20,6 @@ const InputTextList = ({ list = [], setList, disabled = false }) => {
         //e.preventDefault();
         //e.stopPropagation();
 
-        if (!currentListNames) currentListNames = [];
         // En este componente siempre agregamos un string, ya que solo se usa en estados no-ejecutados.
         setList([...currentListNames, inputValue.trim()]);
         setInputValue('');

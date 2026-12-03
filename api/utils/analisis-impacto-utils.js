@@ -15,8 +15,6 @@ const { AnalisisImpacto, criterioAnalisis, RespuestaAnalisis } = require('../mod
 
 const getAnalisisImpactoById = async (projectId) => {
     try {
-        console.log({ projectId });
-
         // Buscar análisis de impacto junto con criterios
         const items = await AnalisisImpacto.findAll({
             where: { proyecto_id: projectId },
@@ -40,10 +38,6 @@ const getAnalisisImpactoById = async (projectId) => {
             ...item.toJSON(), // Convertir a objeto JSON
             RespuestaAnalisis: respuestas, // Asociar todas las respuestas al proyecto
         }));
-
-        if (result.length === 0) {
-            throw new Error('No se encontraron análisis de impacto para el proyecto con el ID especificado.');
-        }
 
         return result;
     } catch (error) {

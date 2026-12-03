@@ -36,7 +36,7 @@ function EditOpcion({ dispatch, isLoading, opcion }) {
     }
 
     onLoad();
-  },[id]);
+  },[id, dispatch]);
 
   useEffect(() => {
     async function onLoad() {

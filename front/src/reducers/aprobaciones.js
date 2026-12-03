@@ -24,7 +24,7 @@ export const types = {
 
 export const actions = {
     getCandidatos: (proyectoId) => ({ type: types.GET_CANDIDATOS_REQUEST, proyectoId }),
-    getSolicitudes: (proyectoId) => ({ type: types.GET_SOLICITUDES_REQUEST, proyectoId }),
+    getSolicitudes: (proyectoId, background = false) => ({ type: types.GET_SOLICITUDES_REQUEST, proyectoId, background }),
     getBloqueo: (proyectoId, moduloTipo, referenciaId) => ({ type: types.GET_BLOQUEO_REQUEST, proyectoId, moduloTipo, referenciaId }),
     solicitarAprobacion: (proyectoId, payload, onSuccess) => ({ type: types.SOLICITAR_APROBACION_REQUEST, proyectoId, payload, onSuccess }),
     votarAprobacion: (solicitudId, payload, proyectoId, onSuccess) => ({ type: types.VOTAR_APROBACION_REQUEST, solicitudId, payload, proyectoId, onSuccess }),
@@ -33,6 +33,7 @@ export const actions = {
 
 const defaultState = {
     isLoading: false,
+    solicitudesLoading: false,
     candidatos: [],
     solicitudes: [],
     bloqueosPorModulo: {}, // { [moduloTipo]: { bloqueado: boolean, estado: string, solicitud: obj } }
@@ -41,6 +42,7 @@ const defaultState = {
 
 export const selectors = {
     getIsLoading: ({ aprobaciones }) => aprobaciones.isLoading,
+    getSolicitudesLoading: ({ aprobaciones }) => aprobaciones.solicitudesLoading,
     getCandidatos: ({ aprobaciones }) => aprobaciones.candidatos,
     getSolicitudes: ({ aprobaciones }) => aprobaciones.solicitudes,
     getBloqueosPorModulo: ({ aprobaciones }) => aprobaciones.bloqueosPorModulo,
@@ -50,10 +52,12 @@ export const selectors = {
 const aprobacionesReducer = (state = defaultState, action = {}) => {
     switch (action.type) {
         case types.GET_CANDIDATOS_REQUEST:
-        case types.GET_SOLICITUDES_REQUEST:
         case types.SOLICITAR_APROBACION_REQUEST:
         case types.VOTAR_APROBACION_REQUEST:
             return { ...state, isLoading: true, error: null };
+
+        case types.GET_SOLICITUDES_REQUEST:
+            return action.background ? state : { ...state, solicitudesLoading: true, error: null };
 
         case types.GET_CANDIDATOS_SUCCESS:
             return {
@@ -66,7 +70,7 @@ const aprobacionesReducer = (state = defaultState, action = {}) => {
         case types.GET_SOLICITUDES_SUCCESS:
             return {
                 ...state,
-                isLoading: false,
+                solicitudesLoading: false,
                 solicitudes: action.payload || [],
                 error: null,
             };
@@ -84,8 +88,10 @@ const aprobacionesReducer = (state = defaultState, action = {}) => {
         case types.VOTAR_APROBACION_SUCCESS:
             return { ...state, isLoading: false, error: null };
 
-        case types.GET_CANDIDATOS_ERROR:
         case types.GET_SOLICITUDES_ERROR:
+            return { ...state, solicitudesLoading: false, error: action.error };
+
+        case types.GET_CANDIDATOS_ERROR:
         case types.GET_BLOQUEO_ERROR:
         case types.SOLICITAR_APROBACION_ERROR:
         case types.VOTAR_APROBACION_ERROR:

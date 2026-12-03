@@ -1,6 +1,5 @@
 import React, { useRef, useEffect } from "react";
 import { connect } from "react-redux";
-import ConctactWidget from "../contactWidget/ConctactWidget";
 import { selectors as contactoSelectors } from "../../reducers/contacto";
 
 import "./ContactPopup.css";

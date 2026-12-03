@@ -1,4 +1,3 @@
-import { v4 as uuidv4 } from "uuid";
 
 export const types = {
     CREATE_TASK: "gantt/CREATE_TASK",

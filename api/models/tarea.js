@@ -18,6 +18,11 @@ module.exports = (db, Sequelize) => {
         prioridad: {
             type: Sequelize.STRING,
         },
+        tipo: {
+            type: Sequelize.STRING,
+            allowNull: true,
+            defaultValue: 'GENERAL',
+        },
         label: {
             type: Sequelize.STRING,
         },

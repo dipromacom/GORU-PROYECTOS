@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { Route, Switch } from "react-router-dom";
 // import Home from "./publicRoutes/Home";
 import Login from "./public/Login";
@@ -14,7 +14,6 @@ import PriorizacionProyectos from "./private/PriorizacionProyectos";
 import Nosotros from "./private/Nosotros";
 import Home from "./private/Home";
 import Proyectos from "./private/Proyectos";
-import Programas from "./private/Programas";
 import Portafolios from "./private/Portafolios";
 import Config from "./private/Config";
 import Batch from "./private/Batch";
@@ -28,19 +27,10 @@ import PrintBatch from "./private/PrintBatch";
 import ProyectoNew from "./private/ProyectoNew";
 import ProyectoDetail from "./private/ProyectoDetail";
 import Interesado from "./components/ProyectoDetailMatriz/Interesado";
-import Interesados from "./components/ProyectoDetailMatriz/ViewInteresados";
 import Dashboard from "./private/Dashboard";
 import AdminPlatform from "./private/AdminPlatform";
 import MadurezDireccionProyectos from "./private/MadurezDireccionProyectos";
 import Timesheet from "./private/Timesheet";
-
-const ExternalRedirect = ({ url }) => {
-  useEffect(() => {
-    window.open(url, "_blank");
-  }, []);
-
-  return null;
-};
 
 export default function Routes() {
   return (
