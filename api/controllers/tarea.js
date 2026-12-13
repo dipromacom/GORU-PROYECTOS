@@ -61,9 +61,14 @@ const createTarea = async (req, res) => {
         const { task } = req.body
         await TareaUtils.createTarea(task)
         const { proyectoId } = task
+        const { done } = req.query
+        let parsedDone = null
+        if (done === "true") parsedDone = true
+        else if (done === "false") parsedDone = false
         const tareas = await TareaUtils.getTareas(undefined, undefined, {
             proyectoId: parseInt(proyectoId),
-            isDone: false // <--- ¡Esto es lo crucial!
+            isDone: parsedDone,
+            ...parseFiltrosTarea(req.query)
         })
         return res.status(201).json({ success: true, data: tareas })
     } catch (error) {
@@ -94,8 +99,15 @@ const markTaskAsDone = async (req, res) => {
         const { closeDate, observacion } = req.body;
         const tareaUpdated = await TareaUtils.tareaDone(id, closeDate, observacion);
         const { proyecto_id } = tareaUpdated
-        const isDone = false
-        const tareas = await TareaUtils.getTareas(undefined, undefined, { proyectoId: proyecto_id, isDone, dueDate: new Date() })
+        const { done } = req.query
+        let parsedDone = null
+        if (done === "true") parsedDone = true
+        else if (done === "false") parsedDone = false
+        const tareas = await TareaUtils.getTareas(undefined, undefined, {
+            proyectoId: proyecto_id,
+            isDone: parsedDone,
+            ...parseFiltrosTarea(req.query)
+        })
         return res.status(201).json({ success: true, data: tareas })
     } catch (error) {
         return res.status(500).json({ success: false, message: error.message });

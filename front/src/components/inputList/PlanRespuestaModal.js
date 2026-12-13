@@ -363,7 +363,7 @@ const PlanRespuestaModal = ({ show, handleClose, riesgo, handleSave, interesados
                                             <tr key={plan.id || idx}>
                                                 <td className="fw-bold text-break" style={{ maxWidth: '200px' }}>{plan.descripcion}</td>
                                                 <td>
-                                                    <Badge bg="info" className="text-capitalize px-2 py-1">
+                                                    <Badge variant="info" className="text-capitalize px-2 py-1 text-dark">
                                                         {plan.estrategia}
                                                     </Badge>
                                                 </td>
@@ -374,7 +374,7 @@ const PlanRespuestaModal = ({ show, handleClose, riesgo, handleSave, interesados
                                                 <td>{plan.fecha_realizacion || '—'}</td>
                                                 <td>
                                                     <Badge
-                                                        bg={plan.completado ? 'success' : 'warning'}
+                                                        variant={plan.completado ? 'success' : 'warning'}
                                                         className={`px-2 py-1 ${!plan.completado ? 'text-dark' : ''}`}
                                                         style={{ cursor: 'pointer' }}
                                                         title="Hacer clic para cambiar estado"

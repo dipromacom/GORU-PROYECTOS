@@ -55,13 +55,6 @@ export default function Menu() {
         />
       </div>
 
-      <div className="menu-footer">
-        <MenuItem
-          menuName="Configuracion"
-          menuAlt="Configuracion"
-          menuToolTip="CONFIGURACION"
-        />
-      </div>
     </div>
   );
 }

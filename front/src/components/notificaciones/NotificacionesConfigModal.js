@@ -172,6 +172,11 @@ const NotificacionesConfigModal = ({ show, onHide, proyectoId }) => {
                                 )}
                             </Form.Group>
 
+                            <Alert variant="light" className="py-2 small mb-2">
+                                <i className="bi bi-info-circle mr-2"></i>
+                                La campana se actualiza cada 30 segundos. El proceso de envío se ejecuta cada 5 minutos y respeta la frecuencia y el horario configurados.
+                            </Alert>
+
                             {ultimoEnvio && (
                                 <Alert variant="info" className="py-2">
                                     <i className="bi bi-clock-history mr-2"></i>

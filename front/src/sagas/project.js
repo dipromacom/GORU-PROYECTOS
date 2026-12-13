@@ -218,9 +218,9 @@ function* handleUpdateProjectGeneralData({ payload, projectId }) {
     }
 }
 
-function* handleInsertTask({ payload }) {
+function* handleInsertTask({ payload, filters }) {
     try {
-        const response = yield call(Api.insertTask, { task: payload })
+        const response = yield call(Api.insertTask, { task: payload }, filters)
         const { success, data } = response.data
         const { tareas } = data
         if (success) {
@@ -257,9 +257,9 @@ function* handleUpdateTaskTipo({ idTask, tipo, filters }) {
     }
 }
 
-function* handleDoneTask({ idTask, closeDate, observacion }) {
+function* handleDoneTask({ idTask, closeDate, observacion, filters }) {
     try {
-        const response = yield call(Api.doneTask, idTask, closeDate, observacion);
+        const response = yield call(Api.doneTask, idTask, closeDate, observacion, filters);
         const { success, data } = response.data;
         const { tareas } = data;
         if (success) {

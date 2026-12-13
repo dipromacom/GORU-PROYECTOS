@@ -1,7 +1,7 @@
 import { Card, Form, Modal, Button, Badge } from 'react-bootstrap';
 import './TodoItem.css';
 import { CriticalBadgeFromText } from '../badge/Badge';
-import { TIPOS_TODO, getTipoTodoLabel } from '../../libs/tipoTodo';
+import { TIPOS_TODO, getTipoTodoLabel, getTipoTodoVariant, getTipoTodoTextClass } from '../../libs/tipoTodo';
 import { useState, useEffect } from 'react';
 import moment from 'moment';
 import RegistrarTiempoModal from '../timesheet/RegistrarTiempoModal';
@@ -9,7 +9,7 @@ import RegistrarTiempoModal from '../timesheet/RegistrarTiempoModal';
 const TodoItem = ({
     id, title, description, prioridad, interesado, label, done,
     onComplete, dueDate, duedate, onDelete, enableCheck, interesadoId,
-    close, cerrado, setTaskFilter, proyectoId, usuarioId, nombreUsuario
+    close, cerrado, proyectoId, usuarioId, nombreUsuario
     , closeDate: taskCloseDate
     , observacion: taskObservacion
     , horas_estimadas: horasEstimadasGuardadas
@@ -58,7 +58,6 @@ const TodoItem = ({
             alert("La fecha de cierre no puede ser menor a la fecha de inicio de la tarea.");
             return;
         }
-        setTaskFilter("false");
         const closedTask = {
             id,
             close: true,
@@ -119,7 +118,9 @@ const TodoItem = ({
                                     <CriticalBadgeFromText value={prioridad} />
                                 </div>
                                 <div className='flex-fill'>
-                                    <Badge variant="info">{getTipoTodoLabel(tipo)}</Badge>
+                                    <Badge variant={getTipoTodoVariant(tipo)} className={getTipoTodoTextClass(tipo)}>
+                                        {getTipoTodoLabel(tipo)}
+                                    </Badge>
                                 </div>
                                 <div className='flex-fill'>
                                     {label &&

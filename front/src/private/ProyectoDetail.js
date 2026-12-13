@@ -106,7 +106,7 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
     const location = useLocation();
     const [activeKey, setActiveKey] = useState('general');
     // const [interesado, setInteresado] = useState([]);
-    const [taskFilter, setTaskFilter] = useState("");
+    const [taskFilter, setTaskFilter] = useState("false");
     const [taskTipoFilter, setTaskTipoFilter] = useState("");
     const [taskInteresadoFilter, setTaskInteresadoFilter] = useState("");
     const [taskPrioridadFilter, setTaskPrioridadFilter] = useState("");
@@ -1017,12 +1017,24 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
     }
 
     const addTaskHandler = task => {
-        dispatch(projectActions.insertToDoTask({ ...task, proyectoId: routeParams.id, dueDate: moment(task.dueDate, 'DD/MM/YYYY').format('YYYY-MM-DD') }))
-        setTaskFilter("false");
+        dispatch(projectActions.insertToDoTask(
+            { ...task, proyectoId: routeParams.id, dueDate: moment(task.dueDate, 'DD/MM/YYYY').format('YYYY-MM-DD') },
+            {
+                done: taskFilter,
+                tipo: taskTipoFilter,
+                interesadoId: taskInteresadoFilter,
+                prioridad: taskPrioridadFilter
+            }
+        ))
     }
 
     const doneTask = (taskId, closeDate, observacion) => {
-        dispatch(projectActions.doneTask(taskId, closeDate, observacion));
+        dispatch(projectActions.doneTask(taskId, closeDate, observacion, {
+            done: taskFilter,
+            tipo: taskTipoFilter,
+            interesadoId: taskInteresadoFilter,
+            prioridad: taskPrioridadFilter
+        }));
     };
 
     const handleRefresh = () => {
@@ -2708,7 +2720,6 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                             </select>
                                         </div>
                                         <TodoList
-                                            setTaskFilter={setTaskFilter}
                                             toDo={todo}
                                             persona={persona}
                                             usuario={usuario}

@@ -1295,6 +1295,7 @@ const InformeAvancePdf = ({
                                 <View style={styles.table}>
                                     <View style={styles.tableHeader}>
                                         <Text style={[styles.tableCellHeader, { flex: 1.3, fontSize: 7 }]}>Objetivo</Text>
+                                        <Text style={[styles.tableCellHeader, { flex: 1.2, fontSize: 7 }]}>Beneficio</Text>
                                         <Text style={[styles.tableCellHeaderCenter, { flex: 0.5, fontSize: 7 }]}>Tipo</Text>
                                         <Text style={[styles.tableCellHeader, { flex: 1.5, fontSize: 7 }]}>Indicador</Text>
                                         <Text style={[styles.tableCellHeaderCenter, { flex: 0.9, fontSize: 7 }]}>Meta</Text>
@@ -1306,6 +1307,7 @@ const InformeAvancePdf = ({
                                     {kpiOkrListaPdf.map((kpi, i) => (
                                         <View key={`kpi-${i}`} style={i % 2 === 0 ? styles.tableRow : styles.tableRowAlt}>
                                             <Text style={[styles.tableCell, { flex: 1.3, fontSize: 7 }]}>{kpi.objetivo}</Text>
+                                            <Text style={[styles.tableCell, { flex: 1.2, fontSize: 7 }]}>{kpi.beneficio}</Text>
                                             <Text style={[styles.tableCellCenter, { flex: 0.5, fontSize: 7 }]}>{kpi.tipo}</Text>
                                             <Text style={[styles.tableCell, { flex: 1.5, fontSize: 7 }]}>{kpi.nombre}</Text>
                                             <Text style={[styles.tableCellCenter, { flex: 0.9, fontSize: 7 }]}>

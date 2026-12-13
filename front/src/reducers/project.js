@@ -163,15 +163,17 @@ export const actions = {
         projectId,
         payload
     }),
-    insertToDoTask: (payload) => ({
+    insertToDoTask: (payload, filters = {}) => ({
         type: types.INSERT_TODO_TASK_REQUEST,
-        payload
+        payload,
+        filters
     }),
-    doneTask: (idTask, closeDate, observacion) => ({
+    doneTask: (idTask, closeDate, observacion, filters = {}) => ({
         type: types.DONE_TASK_REQUEST,
         idTask,
         closeDate,
-        observacion
+        observacion,
+        filters
     }),
     updateToDoTaskEstimate: (idTask, horasEstimadas) => ({
         type: types.UPDATE_TODO_TASK_ESTIMATE_REQUEST,

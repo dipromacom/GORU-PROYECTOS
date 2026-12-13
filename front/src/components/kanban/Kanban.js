@@ -83,6 +83,10 @@ const Kanban = ({ dispatch, tasksByStatus, interesados, cerrado, ejecutado, onPe
   };
 
   const efficiency = calculateEfficiency();
+  const allKanbanTasks = tasksByStatus.flatMap(s => s.tasks).filter(t => !!t);
+  const totalKanbanTasks = allKanbanTasks.length;
+  const closedKanbanTasks = allKanbanTasks.filter(t => !!t.closed_at).length;
+  const completion = totalKanbanTasks ? Math.round((closedKanbanTasks / totalKanbanTasks) * 100) : 0;
 
   // 2. Efecto para reportar el valor al padre (ProyectoDetail)
   useEffect(() => {
@@ -195,6 +199,21 @@ const Kanban = ({ dispatch, tasksByStatus, interesados, cerrado, ejecutado, onPe
         <div className="mt-4 px-3" >
           <div className="d-flex justify-content-between align-items-center mb-1">
             <small className="fw-bold text-muted text-uppercase">
+              Avance de cierre (Kanban)
+            </small>
+            <span className="fw-bold text-success" style={{ fontSize: '1.2rem' }}>
+              {completion}%
+            </span>
+          </div>
+          <ProgressBar
+            now={completion}
+            variant="success"
+            label={`${closedKanbanTasks} de ${totalKanbanTasks}`}
+            style={{ height: '20px', borderRadius: '5px' }}
+            className="shadow-sm"
+          />
+          <div className="d-flex justify-content-between align-items-center mb-1 mt-2">
+            <small className="fw-bold text-muted text-uppercase">
               Índice de Desempeño (Kanban)
             </small>
             <span
@@ -205,13 +224,13 @@ const Kanban = ({ dispatch, tasksByStatus, interesados, cerrado, ejecutado, onPe
             </span>
           </div>
           <ProgressBar
-            now={Math.min((efficiency / 1) * 100, 100)} // Se llena al 100% si llega a 1.0
+            now={Math.min((efficiency / 1) * 100, 100)}
             variant={efficiency >= 1 ? "success" : efficiency >= 0.6 ? "warning" : "danger"}
-            style={{ height: '20px', borderRadius: '5px' }}
+            style={{ height: '10px', borderRadius: '5px' }}
             className="shadow-sm"
           />
           <small className="text-muted d-block mt-1">
-            Fórmula: Tareas movidas a "Cerrado" a tiempo / Tareas con fecha vencida a hoy
+            Desempeño: tareas cerradas a tiempo / tareas con fecha vencida a hoy.
           </small>
 
         </div>

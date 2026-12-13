@@ -6,7 +6,7 @@ import './TodoList.css'
 import { ProgressBar, Row, Col } from "react-bootstrap";
 import moment from "moment";
 
-const TodoList = ({ toDo = [], persona, usuario, setToDos, enableCheck = true, setTaskFilter, addTaskCallback, markAsDoneCallback, updateHorasEstimadasCallback, updateTipoCallback, interesado, ejecutado, cerrado, onPerformanceChange = () => { }, projectId, proyectoId }) => {
+const TodoList = ({ toDo = [], persona, usuario, setToDos, enableCheck = true, addTaskCallback, markAsDoneCallback, updateHorasEstimadasCallback, updateTipoCallback, interesado, ejecutado, cerrado, onPerformanceChange = () => { }, projectId, proyectoId }) => {
     const [labels, setLabels] = useState([])
 
     const updateTipo = (id, tipo) => {
@@ -151,7 +151,6 @@ const TodoList = ({ toDo = [], persona, usuario, setToDos, enableCheck = true, s
                                     onDelete={id => deleteItemHandler(id)}
                                     forceVisible // 🔹 nueva prop para evitar estilos raros
                                     cerrado={cerrado}
-                                    setTaskFilter={setTaskFilter}
                                     proyectoId={projectId || proyectoId}
                                     usuarioId={usuario?.id}
                                     nombreUsuario={usuario?.username || persona?.nombre}

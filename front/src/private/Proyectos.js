@@ -775,7 +775,7 @@ function Proyectos({ dispatch, projectList, dashboardList, endDate, startDate, d
       <DashboardModal
         show={showDashboard}
         onHide={() => setShowDashboard(false)}
-        projectList={projectList}
+        projectList={Array.isArray(projectList) ? projectList : []}
         modo={getCurrentMode()}
         apiBaseUrl={process.env.REACT_APP_API_URL}
         jwtToken={jwtToken}

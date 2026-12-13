@@ -27,7 +27,30 @@ const FUENTES = {
     beneficio: 'Beneficio',
 };
 
-const fechaHoy = () => new Date().toISOString().slice(0, 10);
+const ZONA_HORARIA = process.env.NOTIFICACIONES_TZ || 'America/Guayaquil';
+const formatearFechaZona = (fecha) => {
+    const partes = new Intl.DateTimeFormat('en-CA', {
+        timeZone: ZONA_HORARIA,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).formatToParts(fecha);
+    const valores = {};
+    partes.forEach((parte) => {
+        valores[parte.type] = parte.value;
+    });
+    return valores.year + '-' + valores.month + '-' + valores.day;
+};
+const horaEnZona = (fecha) => {
+    const partes = new Intl.DateTimeFormat('en-US', {
+        timeZone: ZONA_HORARIA,
+        hour: '2-digit',
+        hourCycle: 'h23',
+    }).formatToParts(fecha);
+    const parteHora = partes.find((parte) => parte.type === 'hour');
+    return parteHora ? parseInt(parteHora.value, 10) : NaN;
+};
+const fechaHoy = () => formatearFechaZona(new Date());
 const textoFecha = (valor) => {
     if (!valor) return null;
     if (typeof valor === 'string') return valor.slice(0, 10);
@@ -218,10 +241,10 @@ const detectarRetrasos = async (proyectos, hoy) => {
             progress: { [Op.lt]: 100 },
             end_date: { [Op.lt]: new Date(hoy + 'T00:00:00') },
         },
-        attributes: ['id', 'task_name', 'nombre', 'end_date', 'project_id'],
+        attributes: ['id', 'name', 'end_date', 'project_id'],
     });
     ganttTasks.forEach((tarea) => {
-        const nombre = tarea.task_name || tarea.nombre || 'actividad sin título';
+        const nombre = tarea.name || 'actividad sin título';
         hallazgos.push({
             proyecto_id: tarea.project_id,
             proyecto_nombre: nombres[tarea.project_id] || '-',
@@ -250,7 +273,8 @@ const detectarRetrasos = async (proyectos, hoy) => {
             { fuente: 'hitos', datos: proyecto.tiempo_fechas_criticas, titulo: 'Hito vencido' },
         ];
         listas.forEach((grupo) => {
-            esArreglo(grupo.datos).forEach((item, index) => {
+            const datos = esArreglo(grupo.datos) ? grupo.datos : [];
+            datos.forEach((item, index) => {
                 const fecha = primerValor(item, ['deadline', 'fecha_entregable', 'fecha', 'fecha_hito', 'fechaFin']);
                 const completo = item && (item.completado === true || item.cumplido === true);
                 if (!completo && esPasada(fecha, hoy)) {
@@ -268,8 +292,10 @@ const detectarRetrasos = async (proyectos, hoy) => {
             });
         });
 
-        esArreglo(proyecto.riesgos).forEach((riesgo, indexRiesgo) => {
-            esArreglo(riesgo && riesgo.planes_respuesta).forEach((plan, indexPlan) => {
+        const riesgos = esArreglo(proyecto.riesgos) ? proyecto.riesgos : [];
+        riesgos.forEach((riesgo, indexRiesgo) => {
+            const planes = esArreglo(riesgo && riesgo.planes_respuesta) ? riesgo.planes_respuesta : [];
+            planes.forEach((plan, indexPlan) => {
                 const fecha = plan && plan.fecha_realizacion;
                 if (plan && plan.completado !== true && esPasada(fecha, hoy)) {
                     hallazgos.push({
@@ -286,8 +312,10 @@ const detectarRetrasos = async (proyectos, hoy) => {
             });
         });
 
-        esArreglo(proyecto.beneficios).forEach((objetivo, indexObjetivo) => {
-            esArreglo(objetivo && objetivo.beneficios).forEach((beneficio, indexBen) => {
+        const beneficios = esArreglo(proyecto.beneficios) ? proyecto.beneficios : [];
+        beneficios.forEach((objetivo, indexObjetivo) => {
+            const items = esArreglo(objetivo && objetivo.beneficios) ? objetivo.beneficios : [];
+            items.forEach((beneficio, indexBen) => {
                 const fecha = beneficio && beneficio.deadline;
                 if (beneficio && beneficio.cumplido !== true && esPasada(fecha, hoy)) {
                     hallazgos.push({
@@ -323,7 +351,9 @@ const configEnHorario = (config, ahora) => {
     const partes = hora.split(':');
     const horaConfig = parseInt(partes[0], 10);
     if (isNaN(horaConfig)) return false;
-    return ahora.getHours() >= horaConfig;
+    const horaActual = horaEnZona(ahora);
+    if (isNaN(horaActual)) return false;
+    return horaActual >= horaConfig;
 };
 
 const construirMensajeCorreo = (proyectoNombre, hallazgos) => {
@@ -363,51 +393,54 @@ const procesarNotificaciones = async () => {
             if (destinatario.id) usuarios[destinatario.id] = destinatario;
         });
         const idsUsuarios = Object.keys(usuarios).map((id) => parseInt(id, 10)).filter((id) => !isNaN(id));
-        if (!idsUsuarios.length) continue;
 
-        const existentes = await Notificacion.findAll({
-            where: { ciclo: ciclo, usuario_id: { [Op.in]: idsUsuarios } },
-            attributes: ['usuario_id', 'fuente', 'entidad_id'],
-        });
-        const yaCreadas = {};
-        existentes.forEach((item) => {
-            yaCreadas[item.usuario_id + '|' + item.fuente + '|' + item.entidad_id] = true;
-        });
+        if (idsUsuarios.length) {
+            const existentes = await Notificacion.findAll({
+                where: { ciclo: ciclo, usuario_id: { [Op.in]: idsUsuarios } },
+                attributes: ['usuario_id', 'fuente', 'entidad_id'],
+            });
+            const yaCreadas = {};
+            existentes.forEach((item) => {
+                yaCreadas[item.usuario_id + '|' + item.fuente + '|' + item.entidad_id] = true;
+            });
 
-        for (let j = 0; j < hallazgos.length; j++) {
-            const hallazgo = hallazgos[j];
-            for (let k = 0; k < idsUsuarios.length; k++) {
-                const usuarioId = idsUsuarios[k];
-                const clave = usuarioId + '|' + hallazgo.fuente + '|' + hallazgo.entidad_id;
-                if (yaCreadas[clave]) continue;
-                await Notificacion.create({
-                    proyecto_id: hallazgo.proyecto_id,
-                    usuario_id: usuarioId,
-                    titulo: hallazgo.titulo,
-                    mensaje: hallazgo.mensaje,
-                    fuente: hallazgo.fuente,
-                    entidad_id: hallazgo.entidad_id,
-                    fecha_evento: hallazgo.fecha_evento,
-                    ciclo: ciclo,
-                    leida: false,
-                    email_enviado: false,
-                });
-                yaCreadas[clave] = true;
-                procesados++;
+            for (let j = 0; j < hallazgos.length; j++) {
+                const hallazgo = hallazgos[j];
+                for (let k = 0; k < idsUsuarios.length; k++) {
+                    const usuarioId = idsUsuarios[k];
+                    const clave = usuarioId + '|' + hallazgo.fuente + '|' + hallazgo.entidad_id;
+                    if (yaCreadas[clave]) continue;
+                    await Notificacion.create({
+                        proyecto_id: hallazgo.proyecto_id,
+                        usuario_id: usuarioId,
+                        titulo: hallazgo.titulo,
+                        mensaje: hallazgo.mensaje,
+                        fuente: hallazgo.fuente,
+                        entidad_id: hallazgo.entidad_id,
+                        fecha_evento: hallazgo.fecha_evento,
+                        ciclo: ciclo,
+                        leida: false,
+                        email_enviado: false,
+                    });
+                    yaCreadas[clave] = true;
+                    procesados++;
+                }
             }
         }
 
         const proyectoPrincipal = proyectos[0];
         const mensaje = construirMensajeCorreo(proyectoPrincipal.nombre, hallazgos);
-        for (let k = 0; k < idsUsuarios.length; k++) {
-            const destinatario = usuarios[idsUsuarios[k]];
+        for (let k = 0; k < destinatarios.length; k++) {
+            const destinatario = destinatarios[k];
             if (!destinatario || !destinatario.email) continue;
             try {
                 await enviarMail(destinatario.email, 'GORU — Elementos pendientes en ' + proyectoPrincipal.nombre, mensaje);
-                await Notificacion.update(
-                    { email_enviado: true },
-                    { where: { ciclo: ciclo, usuario_id: idsUsuarios[k], proyecto_id: { [Op.in]: proyectos.map((p) => p.id) } } }
-                );
+                if (destinatario.id) {
+                    await Notificacion.update(
+                        { email_enviado: true },
+                        { where: { ciclo: ciclo, usuario_id: destinatario.id, proyecto_id: { [Op.in]: proyectos.map((p) => p.id) } } }
+                    );
+                }
             } catch (error) {
                 logger.error({
                     message: error.message,

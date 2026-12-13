@@ -72,12 +72,15 @@ const InputBeneficiosList = ({
         <div className="alcance-container border rounded p-4 bg-white shadow-sm">
 
             {/* Cabecera — idéntica a InputAlcanceList */}
-            <div className="d-flex justify-content-between align-items-center mb-4">
+            <div className="d-flex justify-content-between align-items-center mb-2">
                 <h4 className="m-0 fw-bold">
                     <i className="bi bi-trophy me-2"></i>
                     Beneficios Estratégicos del Programa
                 </h4>
             </div>
+            <small className="text-muted d-block mb-4">
+                Jerarquía visual: <span className="fw-semibold">Nivel 1</span> Objetivo estratégico → <span className="fw-semibold">Nivel 2</span> Beneficio → <span className="fw-semibold">Nivel 3</span> KPI/OKR
+            </small>
 
             {/* Barras — solo en ejecución/cerrado, igual que alcance */}
             {(ejecutado || cerrado) && (

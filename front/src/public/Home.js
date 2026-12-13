@@ -83,12 +83,6 @@ export default function Home() {
           nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. </p>
       </div>
       </div>
-
-      <div className="footer-container-right">
-        <div className="center mr-3">
-          <button type="button" className="btn btn-grey blue-br btn-lg">Solicita un demo</button>
-        </div>
-      </div>
       </div>
       </div>
 

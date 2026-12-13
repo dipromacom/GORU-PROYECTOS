@@ -1,5 +1,5 @@
 /* eslint-disable no-unused-vars */
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 import Form from "react-bootstrap/Form";
 import { Row, Col } from "react-bootstrap";
@@ -447,6 +447,10 @@ function DashboardModal({ show, onHide, projectList = [], modo = "P" }) {
         const to = fDateTo ? safeDate(fDateTo + "T23:59:59") : null;
         const dateKey = fDateField === "fecha_creacion" ? "fecha_creacion" : "fecha_inicio";
 
+        if (!nombreQ && !fEstado && !directorQ && !from && !to) {
+            return projectList || [];
+        }
+
         return (projectList || []).filter((p) => {
             // Nombre
             if (nombreQ) {
@@ -485,6 +489,16 @@ function DashboardModal({ show, onHide, projectList = [], modo = "P" }) {
         setFDateFrom("");
         setFDateTo("");
     };
+
+    useEffect(() => {
+        if (!show) return;
+        setFNombre("");
+        setFEstado("");
+        setFDirector("");
+        setFDateField("fecha_inicio");
+        setFDateFrom("");
+        setFDateTo("");
+    }, [show]);
 
     const tabs = [
         { key: "general", label: "📌 Vista General" },

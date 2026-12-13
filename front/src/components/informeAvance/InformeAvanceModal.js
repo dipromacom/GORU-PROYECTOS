@@ -1046,6 +1046,7 @@ const InformeAvanceModal = ({
                                             <thead className="table-light">
                                                 <tr>
                                                     <th>Objetivo</th>
+                                                    <th>Beneficio</th>
                                                     <th>Tipo</th>
                                                     <th>Indicador</th>
                                                     <th>Meta</th>
@@ -1059,6 +1060,7 @@ const InformeAvanceModal = ({
                                                 {kpiOkrParaInforme.map((kpi, idx) => (
                                                     <tr key={`kpi-${idx}`}>
                                                         <td>{kpi.objetivo}</td>
+                                                        <td>{kpi.beneficio}</td>
                                                         <td><Badge variant={kpi.tipo === 'OKR' ? 'info' : 'primary'}>{kpi.tipo}</Badge></td>
                                                         <td>{kpi.nombre}</td>
                                                         <td>{kpi.meta}{kpi.sentido === '<=' ? ' (≤)' : ' (≥)'}</td>

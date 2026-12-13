@@ -89,8 +89,16 @@ export const createProyecto = (payload) => apiWithToken.post("/proyecto/", paylo
 export const updateProyecto = (projectId, payload) => apiWithToken.put(`/proyecto/${projectId}`, payload)
 
 export const createTaskInBatch = (payload) => apiWithToken.post(`/tarea/batch`, payload)
-export const insertTask = (payload) => apiWithToken.post('/tarea', payload)
-export const doneTask = (idTask, closeDate, observacion) => apiWithToken.put(`/tarea/${idTask}/done`, { closeDate, observacion })
+export const insertTask = (payload, filters = {}) => {
+  const extra = buildTaskFiltersQuery(filters);
+  const url = '/tarea' + (extra ? `?${extra}` : '');
+  return apiWithToken.post(url, payload);
+}
+export const doneTask = (idTask, closeDate, observacion, filters = {}) => {
+  const extra = buildTaskFiltersQuery(filters);
+  const url = `/tarea/${idTask}/done` + (extra ? `?${extra}` : '');
+  return apiWithToken.put(url, { closeDate, observacion });
+}
 export const updateTareaHorasEstimadas = (idTask, horasEstimadas) => apiWithToken.put(`/tarea/${idTask}/horas-estimadas`, { horasEstimadas })
 
 //api interesados

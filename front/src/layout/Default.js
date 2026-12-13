@@ -98,12 +98,6 @@ function Default({ dispatch, component, isAuthenticated, user, ...props }) {
               </p>
           </div>
           </div>
-    
-          <div className="footer-container-right">
-            <div className="center mr-3">
-              <button type="button" className="btn btn-grey blue-br btn-lg">Solicita una demo</button>
-            </div>
-          </div>
           </div>
           </div>
     
