@@ -57,6 +57,7 @@ const MadurezDireccionProyectos = require('./routes/madurez-direccion-proyectos'
 const AuthGoogle = require('./routes/auth-google');
 const Timesheet = require('./routes/timesheet');
 const Notificacion = require('./routes/notificacion');
+const Ia = require('./routes/ia');
 
 app.use('/api', TipoTelefonoRouter);
 app.use('/api', TipoDireccionRouter);
@@ -93,6 +94,7 @@ app.use('/api', MadurezDireccionProyectos);
 app.use('/api', AuthGoogle);
 app.use('/api', Timesheet);
 app.use('/api', Notificacion);
+app.use('/api', Ia);
 
 app.get('/', (req, res) => {
   res.send('Hello from Goru!!!');

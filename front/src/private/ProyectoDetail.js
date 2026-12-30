@@ -1474,7 +1474,6 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                     {mostrarAsistenteIA && !(planificado || ejecutado || cerrado) && (
                                         <GoruQueHacemosHoyPanel
                                             {...goruHoyPanelProps}
-                                            popupUrl={iaConfig.popup_url}
                                             popupNombre={iaConfig.popup_nombre}
                                             compact
                                         />
@@ -1503,7 +1502,6 @@ function ProyectoDetail({ dispatch, persona, isLoading, usuario, projectDetail, 
                                             {mostrarAsistenteIA && (
                                                 <GoruQueHacemosHoyPanel
                                                     {...goruHoyPanelProps}
-                                                    popupUrl={iaConfig.popup_url}
                                                     popupNombre={iaConfig.popup_nombre}
                                                 />
                                             )}

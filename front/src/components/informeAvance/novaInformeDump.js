@@ -1,68 +1,8 @@
 /**
- * Texto plano para portapapeles → NOVA (ChatGPT), alineado al informe de avance en GORU.
- * Tope global para no saturar el chat ni el portapapeles.
+ * Volcado estructurado del proyecto para el asistente de IA de GORU (API en el backend).
+ * Tope global para no exceder la cuota gratuita del proveedor.
  */
-export const NOVA_GPT_URL = 'https://chatgpt.com/g/g-6994b0ba071c8191abacf65b2da3deca-nova';
-
-export const NOVA_DUMP_MAX_CHARS = 28000;
-
-/**
- * Abre una URL en una ventana emergente con el tamaño/posición estándar de GORU.
- * @param {string} url
- * @param {string} [windowName]
- * @returns {Window|null}
- */
-export function openPopupUrl(url, windowName = 'goru_asistente') {
-    const w = 920;
-    const h = 780;
-    const left = Math.max(0, Math.round((window.screen.availWidth - w) / 2));
-    const top = Math.max(0, Math.round((window.screen.availHeight - h) / 5));
-    const features = [
-        `width=${w}`,
-        `height=${h}`,
-        `left=${left}`,
-        `top=${top}`,
-        'scrollbars=yes',
-        'resizable=yes',
-        'menubar=no',
-        'toolbar=no',
-        'location=yes',
-        'status=no',
-    ].join(',');
-    const win = window.open(url, windowName, features);
-    try {
-        if (win) win.opener = null;
-    } catch {
-        /* noop */
-    }
-    return win;
-}
-
-/**
- * Abre NOVA en una ventana emergente (tamaño reducido, centrada).
- * Nombre de ventana fijo para reutilizar la misma al repetir clic.
- */
-export function openNovaPopup() {
-    return openPopupUrl(NOVA_GPT_URL, 'goru_nova_gpt');
-}
-
-/** Instrucción para el asistente «¿Qué hacemos hoy?» — solo día actual; respuesta breve. */
-export const NOVA_INSTR_GORU_HOY =
-    'Rol: asistente Goru vía NOVA. El proyecto está en marcha: evaluá su estado basándote en la información de abajo. '
-    + 'Analizá esa información y respondé de forma muy breve con: '
-    + '(1) las 5 acciones críticas que debo hacer el día de hoy; '
-    + '(2) una lista de 3 posibles riesgos críticos que identifiques hoy; '
-    + '(3) una conclusión del estado del proyecto en tono ejecutivo, en un solo párrafo de hasta 5 líneas. '
-    + 'Solo el día actual; no planees más allá de hoy. Español.\n\n';
-
-export function novaInstrGoruSeguimiento(preguntaUsuario) {
-    const q = (preguntaUsuario || '').trim() || '(sin texto adicional)';
-    return (
-        'Seguimiento en la conversación con Goru / NOVA. Mensaje del usuario en GORU:\n'
-        + `${q}\n\n`
-        + 'Respondé con foco en el día actual. Datos de referencia del proyecto a continuación.\n\n'
-    );
-}
+export const NOVA_DUMP_MAX_CHARS = 14000;
 
 function trunc(s, max = 600) {
     if (s == null || s === '') return '';
@@ -235,7 +175,7 @@ export function buildNovaHoyDump(p) {
                 nombrePersona,
                 fechaInforme: today,
                 conclusiones:
-                    '(Volcado efímero generado por GORU para NOVA — no es un informe de avance guardado.)',
+                    '(Volcado efímero generado por GORU para el asistente de IA — no es un informe de avance guardado.)',
                 proximosPasos: '(Asistente del día: prioridades solo para la fecha actual.)',
             },
             recomendacionesIa: '',
@@ -321,7 +261,7 @@ export function buildNovaStructuredDump(p, options = {}) {
     const tituloCabecera =
         mode === 'hoy'
             ? '=== Volcado efímero GORU — Asistente «¿Qué hacemos hoy?» (no se guarda informe) ==='
-            : '=== Volcado estructurado para NOVA (informe de avance / proyecto en marcha) ===';
+            : '=== Volcado estructurado para el asistente de IA de GORU (informe de avance / proyecto en marcha) ===';
 
     push('Cabecera GORU', [
         tituloCabecera,

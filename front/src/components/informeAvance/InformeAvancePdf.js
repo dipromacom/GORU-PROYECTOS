@@ -1390,7 +1390,7 @@ const InformeAvancePdf = ({
 
                 {mostrarRecomendacionesIa ? (
                     <View style={styles.section}>
-                        <Text style={styles.sectionTitle}>Recomendaciones de IA (NOVA)</Text>
+                        <Text style={styles.sectionTitle}>Recomendaciones de IA</Text>
                         <View style={styles.textBlock}>
                             <Text>{clean(informe.recomendaciones_ia)}</Text>
                         </View>
@@ -1401,7 +1401,7 @@ const InformeAvancePdf = ({
 
                 {mostrarPlanIa ? (
                     <View style={styles.section}>
-                        <Text style={styles.sectionTitle}>¿Qué hacemos ahora? — Sugerencias de IA (NOVA)</Text>
+                        <Text style={styles.sectionTitle}>¿Qué hacemos ahora? — Sugerencias de IA</Text>
                         <View style={styles.textBlock}>
                             <Text>{clean(informe.plan_sugerido_ia)}</Text>
                         </View>

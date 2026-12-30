@@ -589,3 +589,7 @@ export const getConfigNotificaciones = (proyectoId) => apiWithToken.get(`/notifi
 export const guardarConfigNotificaciones = (proyectoId, payload) => apiWithToken.put(`/notificaciones/config/${proyectoId}`, payload);
 export const getCandidatosNotificaciones = (proyectoId) => apiWithToken.get(`/notificaciones/candidatos/${proyectoId}`);
 export const procesarNotificaciones = () => apiWithToken.post('/notificaciones/procesar', {});
+
+// --- ASISTENTE DE IA (POC con proveedor gratuito en el API) ---
+export const postGenerarIa = (tipo, contenido) =>
+  apiWithToken.post('/ia/generar', { tipo, contenido });

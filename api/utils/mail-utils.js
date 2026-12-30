@@ -17,8 +17,9 @@ aws.config.update({
  * @param {string} motivo
  * @param {string} mensaje
  * @param {{ fromEmail: string, fromDisplayName?: string } | null} [remitente] Si se indica, el From es el usuario (SES debe autorizar ese remitente).
+ * @param {{ html?: string } | null} [opciones] Versión HTML opcional; el texto plano queda como alternativa.
  */
-const enviarMail = async (email, motivo, mensaje, remitente = null) => {
+const enviarMail = async (email, motivo, mensaje, remitente = null, opciones = null) => {
   try {
     let transporter = nodemailer.createTransport({
       SES: new aws.SES({
@@ -33,6 +34,9 @@ const enviarMail = async (email, motivo, mensaje, remitente = null) => {
       subject: motivo,
       text: mensaje,
     };
+    if (opciones && opciones.html) {
+      mailPayload.html = opciones.html;
+    }
     if (remitente && remitente.fromEmail) {
       const dn = (remitente.fromDisplayName || 'GORU').replace(/"/g, "'");
       fromLine = `"${dn}" <${remitente.fromEmail}>`;

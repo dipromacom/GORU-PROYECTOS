@@ -647,7 +647,8 @@ function AdminPlatform({ user }) {
                                     </Card.Title>
                                     <p className="text-muted small mb-4">
                                         Habilite o deshabilite el asistente de IA para toda la plataforma y defina el
-                                        popup externo que abre (por ejemplo, un asistente propio en lugar de NOVA).
+                                        nombre que ven los usuarios. Las respuestas se generan en GORU mediante la API
+                                        de IA configurada en el servidor, sin ventanas emergentes.
                                         Si la IA está deshabilitada, el panel «¿Qué hacemos hoy?» no se muestra a los usuarios.
                                     </p>
                                     {loadingIa ? (
@@ -655,7 +656,7 @@ function AdminPlatform({ user }) {
                                     ) : (
                                         <Form onSubmit={handleGuardarIaConfig}>
                                             <Row className="g-3 align-items-end">
-                                                <Col xs={12} md={4}>
+                                                <Col xs={12} md={6}>
                                                     <Form.Group className="mb-0">
                                                         <Form.Check
                                                             type="switch"
@@ -671,7 +672,7 @@ function AdminPlatform({ user }) {
                                                         </Form.Text>
                                                     </Form.Group>
                                                 </Col>
-                                                <Col xs={12} md={4}>
+                                                <Col xs={12} md={6}>
                                                     <Form.Group className="mb-0">
                                                         <Form.Label>Nombre del asistente</Form.Label>
                                                         <Form.Control
@@ -679,23 +680,8 @@ function AdminPlatform({ user }) {
                                                             onChange={(ev) =>
                                                                 setIaDraft((p) => ({ ...p, popup_nombre: ev.target.value }))
                                                             }
-                                                            placeholder="Ej. NOVA, Asistente IA"
+                                                            placeholder="Ej. Goru IA, Asistente IA"
                                                         />
-                                                    </Form.Group>
-                                                </Col>
-                                                <Col xs={12} md={4}>
-                                                    <Form.Group className="mb-0">
-                                                        <Form.Label>URL del popup</Form.Label>
-                                                        <Form.Control
-                                                            value={iaDraft.popup_url}
-                                                            onChange={(ev) =>
-                                                                setIaDraft((p) => ({ ...p, popup_url: ev.target.value }))
-                                                            }
-                                                            placeholder="https://..."
-                                                        />
-                                                        <Form.Text className="text-muted">
-                                                            Debe comenzar con http:// o https://.
-                                                        </Form.Text>
                                                     </Form.Group>
                                                 </Col>
                                                 <Col xs={12} className="d-flex justify-content-start">

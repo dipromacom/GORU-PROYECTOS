@@ -1,24 +1,11 @@
-import React, { useCallback, useMemo, useState } from 'react';
-import { Button, Card, Modal } from 'react-bootstrap';
+import React, { useCallback, useState } from 'react';
+import { Button, Card, Form, Modal } from 'react-bootstrap';
 import { toast } from 'react-toastify';
-import {
-    NOVA_INSTR_GORU_HOY,
-    buildNovaHoyDump,
-    openNovaPopup,
-    openPopupUrl,
-} from '../informeAvance/novaInformeDump';
+import { buildNovaHoyDump } from '../informeAvance/novaInformeDump';
+import { postGenerarIa } from '../../api';
 
-/** Imagen del avatar del asistente; si no existe, se cae al emoji (Punto 2). */
 const AVATAR_URL_DEFAULT = `${process.env.PUBLIC_URL || ''}/img/goru-avatar.png`;
 
-/**
- * Asistente Goru — contexto efímero vía un popup externo configurable (sin API, sin guardar informe).
- * El botón principal abre el popup configurado por el administrador y copia instrucción + volcado.
- *
- * @param {string} [popupUrl]     URL del popup configurado en /admin (Punto 15). Si viene vacío, usa NOVA.
- * @param {string} [popupNombre]  Nombre visible del asistente (Punto 15).
- * @param {string} [avatarUrl]    Ruta de la imagen del avatar (Punto 2). Fallback a emoji.
- */
 function GoruQueHacemosHoyPanel(props) {
     const {
         proyectoId,
@@ -41,67 +28,73 @@ function GoruQueHacemosHoyPanel(props) {
         ganttSummary,
         leccionesAprendidas,
         compact = false,
-        popupUrl,
         popupNombre,
         avatarUrl,
     } = props;
 
     const [avatarError, setAvatarError] = useState(false);
+    const [showModal, setShowModal] = useState(false);
+    const [generando, setGenerando] = useState(false);
+    const [respuesta, setRespuesta] = useState('');
 
-    const nombreAsistente = (popupNombre || '').trim() || 'NOVA';
-    const urlAsistente = (popupUrl || '').trim();
-    const usarNova = !urlAsistente;
-
+    const nombreAsistente = (popupNombre || '').trim() || 'Goru IA';
     const avatarSrc = avatarUrl || AVATAR_URL_DEFAULT;
 
-    const dumpProps = {
-        proyectoId,
-        usuario,
-        projectDetail,
-        resumenEjecucion,
-        resumenDesempeno,
-        estadisticas,
-        logs,
-        riesgosList,
-        listaSolicitudes,
-        listaEncuestas,
-        alcanceEntregables,
-        tiempoFechasCriticas,
-        costoEntregable,
-        calidadMetricas,
-        todo,
-        totalesAprobados,
-        presupuesto,
-        ganttSummary,
-        leccionesAprendidas,
-    };
-
-    const instruccion = useMemo(
-        () => NOVA_INSTR_GORU_HOY.replace(/NOVA/g, nombreAsistente),
-        [nombreAsistente],
-    );
-
-    const copiar = useCallback(async (texto) => {
+    const handleGenerar = useCallback(async () => {
+        const dumpProps = {
+            proyectoId,
+            usuario,
+            projectDetail,
+            resumenEjecucion,
+            resumenDesempeno,
+            estadisticas,
+            logs,
+            riesgosList,
+            listaSolicitudes,
+            listaEncuestas,
+            alcanceEntregables,
+            tiempoFechasCriticas,
+            costoEntregable,
+            calidadMetricas,
+            todo,
+            totalesAprobados,
+            presupuesto,
+            ganttSummary,
+            leccionesAprendidas,
+        };
+        setGenerando(true);
         try {
-            await navigator.clipboard.writeText(texto);
-            const truncado = texto.includes('[--- GORU: volcado truncado');
-            toast.success(
-                truncado
-                    ? 'Copiado (volcado truncado al final). Pegá en el asistente.'
-                    : `Copiado. Pegá en la ventana emergente de ${nombreAsistente} (Ctrl+V).`,
-            );
+            const response = await postGenerarIa('hoy', buildNovaHoyDump(dumpProps));
+            const texto = response.data && response.data.texto ? response.data.texto : '';
+            if (!texto) {
+                toast.warn('El asistente no devolvió una respuesta. Intente nuevamente.');
+                return;
+            }
+            setRespuesta(texto);
+            setShowModal(true);
+        } catch (error) {
+            const mensaje = error.response && error.response.data && error.response.data.message
+                ? error.response.data.message
+                : 'No se pudo generar la respuesta de IA. Intente nuevamente.';
+            toast.error(mensaje);
+        } finally {
+            setGenerando(false);
+        }
+    }, [
+        proyectoId, usuario, projectDetail, resumenEjecucion, resumenDesempeno, estadisticas,
+        logs, riesgosList, listaSolicitudes, listaEncuestas, alcanceEntregables,
+        tiempoFechasCriticas, costoEntregable, calidadMetricas, todo, totalesAprobados,
+        presupuesto, ganttSummary, leccionesAprendidas,
+    ]);
+
+    const copiarRespuesta = useCallback(async () => {
+        try {
+            await navigator.clipboard.writeText(respuesta);
+            toast.success('Respuesta copiada al portapapeles.');
         } catch {
             toast.warn('No se pudo copiar al portapapeles.');
         }
-    }, [nombreAsistente]);
-
-    const handleAbrirAsistente = () => {
-        const win = usarNova ? openNovaPopup() : openPopupUrl(urlAsistente);
-        if (!win) {
-            toast.warn('El navegador bloqueó la ventana emergente. Permití ventanas para este sitio y probá de nuevo.');
-        }
-        copiar(instruccion + buildNovaHoyDump(dumpProps));
-    };
+    }, [respuesta]);
 
     return (
         <>
@@ -129,26 +122,43 @@ function GoruQueHacemosHoyPanel(props) {
                             <div>
                                 <strong className="d-block text-primary">Goru — ¿Qué hacemos hoy? — {nombreAsistente}</strong>
                                 <small className="text-muted">
-                                    Prioridades del día con {nombreAsistente}; no guarda informe (solo contexto copiado).
+                                    Prioridades del día generadas con IA; no guarda informe.
                                 </small>
                             </div>
                         </div>
-                        <Button variant="primary" type="button" className="px-4" onClick={handleAbrirAsistente}>
-                            Abrir asistente
+                        <Button
+                            variant="primary"
+                            type="button"
+                            className="px-4"
+                            disabled={generando}
+                            onClick={handleGenerar}
+                        >
+                            {generando ? 'Generando…' : 'Generar con IA'}
                         </Button>
                     </div>
                 </Card.Body>
             </Card>
 
-            {/* Modal heredado (ya no enlazado a la UI); se conserva el componente por si se reutiliza. */}
-            <Modal show={false} onHide={() => { }} aria-hidden="true">
+            <Modal show={showModal} onHide={() => setShowModal(false)} size="lg" centered>
                 <Modal.Header closeButton>
-                    <Modal.Title>Goru — panel heredado</Modal.Title>
+                    <Modal.Title>Goru — ¿Qué hacemos hoy? — {nombreAsistente}</Modal.Title>
                 </Modal.Header>
-                <Modal.Body className="small text-muted">
-                    El flujo actual usa solo el botón «Abrir asistente»: abre el asistente configurado en una ventana
-                    emergente y copia el contexto al portapapeles.
+                <Modal.Body>
+                    <Form.Control
+                        as="textarea"
+                        rows={12}
+                        readOnly
+                        value={respuesta}
+                    />
                 </Modal.Body>
+                <Modal.Footer>
+                    <Button variant="outline-primary" type="button" onClick={copiarRespuesta}>
+                        Copiar respuesta
+                    </Button>
+                    <Button variant="secondary" type="button" onClick={() => setShowModal(false)}>
+                        Cerrar
+                    </Button>
+                </Modal.Footer>
             </Modal>
         </>
     );

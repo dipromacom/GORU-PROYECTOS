@@ -4,7 +4,7 @@
  */
 const { ConfigIa, Usuario, Empresa } = require('../models/index');
 
-const DEFAULT_POPUP_NOMBRE = 'NOVA';
+const DEFAULT_POPUP_NOMBRE = 'Goru IA';
 const DEFAULT_POPUP_URL = '';
 
 /**
